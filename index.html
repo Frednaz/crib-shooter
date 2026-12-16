@@ -58,6 +58,32 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .panel button{width:100%;min-height:13cqw;border:0;border-radius:3.5cqw;background:var(--red);color:#fff;font:800 6cqw/1 "Big Shoulders Display",sans-serif;letter-spacing:.04em;margin-top:2cqw}
 .panel button.sec{background:rgba(255,255,255,.12)}
 .hide{display:none!important}
+/* gun shop */
+#shopBtn{width:100%;min-height:50px;margin-top:10px;border:1px solid rgba(255,255,255,.25);border-radius:14px;background:rgba(0,0,0,.45);color:#fff;font:800 20px/1 "Big Shoulders Display",sans-serif;letter-spacing:.05em;display:flex;align-items:center;justify-content:center;gap:10px}
+.cash{color:#ffcf4d;font:800 1em/1 "Big Shoulders Display",sans-serif;letter-spacing:.03em}
+#shop{position:fixed;inset:0;z-index:50;background:#0b0c0e;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;font-family:Barlow,system-ui,sans-serif;color:var(--ink)}
+#shop .in{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+#shop header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+#shop h2{margin:0;font:900 44px/1 "Big Shoulders Display",sans-serif}
+#shop header button{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:99px;padding:8px 16px;font:600 15px/1 Barlow}
+#shop .bal{margin:0 0 16px;color:var(--mute);font-size:15px}
+#shop .bal .cash{font-size:22px}
+.card{display:flex;gap:14px;align-items:stretch;background:#16171a;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px;margin-bottom:12px}
+.card .pic{width:96px;flex:none;border-radius:10px;background:#e9e6e1;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.card .pic img{width:150%;margin-top:-25%}
+.card .pic.soon{background:#202125;color:#4a4b50;font:900 40px/1 "Big Shoulders Display"}
+.card .info{flex:1;display:flex;flex-direction:column;min-width:0}
+.card h3{margin:0;font:800 24px/1.05 "Big Shoulders Display",sans-serif;letter-spacing:.02em}
+.card .tag{font:700 11px/1 system-ui;letter-spacing:.1em;color:#ffcf4d;margin:4px 0 6px}
+.card .stats{font-size:13px;color:var(--mute);margin:0 0 10px;line-height:1.35}
+.card .act{margin-top:auto;display:flex;gap:8px}
+.card .act button{flex:1;min-height:42px;border:0;border-radius:10px;font:800 17px/1 "Big Shoulders Display",sans-serif;letter-spacing:.04em;color:#fff;background:var(--red)}
+.card .act button.cashbuy{background:#2a2b30;color:#ffcf4d}
+.card .act button:disabled{opacity:.4}
+.card .owned{font:800 17px/42px "Big Shoulders Display";letter-spacing:.06em;color:#7fd17f}
+#shop .note{font-size:12px;color:#77726a;margin:14px 2px 0}
+#shop .note button{background:none;border:0;color:#9a948b;text-decoration:underline;font-size:12px;padding:0}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 30px);transform:translateX(-50%);z-index:60;background:#f2ece2;color:#111;border-radius:12px;padding:12px 16px;font:600 14px/1.35 Barlow;max-width:88vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;transition:opacity .25s;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#rel.need{animation:none}}
 </style>
 </head>
@@ -71,10 +97,18 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
     <li>Clear the floor first and keep your eyes up when you walk</li>
   </ul>
   <button id="play" type="button" disabled>Checking your phone…</button>
+  <button id="shopBtn" type="button">GUN SHOP <span class="cash" id="homeCash">$0</span></button>
   <div id="status"></div>
   <p style="font-size:13px;color:#8a847b;margin-top:10px">On a computer? <a href="?sim">Try the desktop demo</a> (drag to look, WASD to walk, space to fire, R to reload, Q to switch guns).</p>
 </div></section>
 
+<div id="shop" class="ui" hidden><div class="in">
+  <header><h2>GUN SHOP</h2><button id="shopClose" type="button">Done</button></header>
+  <p class="bal">Your cash <span class="cash" id="shopCash">$0</span> · earn $10 a kill, $15 a headshot</p>
+  <div id="cards"></div>
+  <p class="note">Test version: tapping a price unlocks the gun for free. Real payments arrive with the Play Store app. <button id="shopReset" type="button">Reset shop</button></p>
+</div></div>
+<div id="toast"></div>
 <div id="ov" hidden>
   <div id="vig"></div>
   <svg id="ret" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="13" fill="none" stroke="#ff2a1f" stroke-width="2.6"/><g stroke="#ff2a1f" stroke-width="2.6"><line x1="30" y1="6" x2="30" y2="24"/><line x1="30" y1="36" x2="30" y2="54"/><line x1="6" y1="30" x2="24" y2="30"/><line x1="36" y1="30" x2="54" y2="30"/></g></svg>
@@ -87,7 +121,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="hud" class="hide">
     <button id="fire" class="rb ui" type="button">FIRE</button>
     <button id="rel" class="rb ui" type="button">RELOAD</button>
-    <button id="wpn" class="rb ui" type="button" aria-label="Switch gun"><span id="wpnName">SMG</span><small>UPGRADE</small></button>
+    <button id="wpn" class="rb ui hide" type="button" aria-label="Switch gun"><span id="wpnName">SMG</span></button>
     <div id="ammo"><span id="mag">17</span><small id="res">51</small></div>
   </div>
   <div id="scan" class="panel ui hide">
@@ -102,6 +136,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
     <p id="stats"></p>
     <button id="again" type="button">Play again</button>
     <button id="rescan" class="sec" type="button">Scan again</button>
+    <button id="overShop" class="sec" type="button">Gun shop</button>
   </div>
 </div>
 
@@ -130,15 +165,52 @@ const GUNS={
   pistol:{name:'PISTOL',img:'gun.png',mag:17,res:51,auto:false,spread:0,kick:1,vib:25},
   smg:{name:'SMG',img:'smg.png',mag:32,res:96,auto:true,rate:.095,spread:.022,kick:.55,vib:12,upgrade:true}
 };
-let gunId='pistol',ammo={},trigger=false,autoT=0;
+let runCash=0,gunId='pistol',ammo={},trigger=false,autoT=0;
 function resetAmmo(){for(const k in GUNS)ammo[k]={mag:GUNS[k].mag,res:GUNS[k].res};mag=ammo[gunId].mag;res=ammo[gunId].res}
 function switchGun(){
   if(phase!=='hunt'||reloading)return;
-  ammo[gunId]={mag,res};gunId=gunId==='pistol'?'smg':'pistol';mag=ammo[gunId].mag;res=ammo[gunId].res;
+  const own=Object.keys(GUNS).filter(owns);if(own.length<2)return;ammo[gunId]={mag,res};gunId=own[(own.indexOf(gunId)+1)%own.length];mag=ammo[gunId].mag;res=ammo[gunId].res;
   $('gunImg').src=GUNS[gunId].img;trigger=false;reloadK=1;if(ac){metal(ac.currentTime,1400,.5,.04);metal(ac.currentTime+.12,2600,.4,.03)}
   say(gunId==='smg'?'SMG. Hold FIRE for full auto.':'Pistol.',1.4);drawHud();
 }
 new Image().src='smg.png';
+/* ---------- save data + gun shop ---------- */
+const SAVE_KEY='crib.save.v1';
+let save=(()=>{try{const v=JSON.parse(localStorage.getItem(SAVE_KEY));if(v&&Array.isArray(v.owned))return v}catch(e){}return{owned:['pistol'],cash:0}})();
+function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
+const SHOP=[
+  {id:'pistol',name:'9MM PISTOL',tag:'STARTER',stats:'17-round mag · semi-auto · headshots drop them in one',img:'gun.png'},
+  {id:'smg',name:'MICRO SMG',tag:'FULL AUTO',stats:'32-round mag · ~630 rounds a minute · hold FIRE to spray',img:'smg.png',cash:1500,price:'$1.99'},
+  {id:'shotgun',name:'PUMP SHOTGUN',tag:'COMING SOON',stats:'Close range, wide spread, one pump per shot',soon:true,cash:4000,price:'$2.99'},
+  {id:'rifle',name:'ASSAULT RIFLE',tag:'COMING SOON',stats:'30-round mag, accurate at range, burst or full auto',soon:true,cash:8000,price:'$3.99'},
+];
+const fmt=n=>'$'+n.toLocaleString('en-US');
+function owns(id){return save.owned.includes(id)}
+function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.opacity=0,2600)}
+function addCash(n){save.cash+=n;persist();updCash()}
+function updCash(){for(const id of ['homeCash','shopCash'])$(id).textContent=fmt(save.cash)}
+function unlock(id,how){
+  const g=SHOP.find(x=>x.id===id);if(!g||owns(id)||g.soon)return;
+  if(how==='cash'){if(save.cash<g.cash){toast(`You need ${fmt(g.cash-save.cash)} more. Keep hunting.`);return}save.cash-=g.cash}
+  save.owned.push(id);persist();updCash();renderShop();refreshWpn();
+  if(ac){const t=ac.currentTime;metal(t,1400,.5,.04);metal(t+.12,2600,.4,.03);metal(t+.3,900,.7,.05)}
+  toast(how==='cash'?`${g.name} unlocked with cash.`:`${g.name} unlocked. Test mode: no charge.`);
+}
+function renderShop(){
+  $('cards').innerHTML=SHOP.map(g=>`<div class="card"><div class="pic${g.soon?' soon':''}">${g.soon?'?':`<img src="${g.img}" alt="">`}</div><div class="info">
+    <h3>${g.name}</h3><div class="tag">${g.tag}</div><p class="stats">${g.stats}</p>
+    <div class="act">${owns(g.id)?'<span class="owned">OWNED ✓</span>':`<button class="cashbuy" data-buy="${g.id}" data-how="cash"${g.soon?' disabled':''}>${fmt(g.cash)}</button><button data-buy="${g.id}" data-how="real"${g.soon?' disabled':''}>${g.price}</button>`}</div>
+  </div></div>`).join('');
+}
+let shopFrom=null;
+function openShop(){updCash();renderShop();const sh=$('shop');(ov.hidden?document.body:ov).appendChild(sh);sh.hidden=false;sh.scrollTop=0}
+function closeShop(){$('shop').hidden=true}
+function refreshWpn(){
+  if(!owns(gunId))gunId='pistol';
+  $('wpn').classList.toggle('hide',save.owned.length<2);
+  if($('gunImg').getAttribute('src')!==GUNS[gunId].img)$('gunImg').src=GUNS[gunId].img;
+  if(typeof drawHud==='function'&&ammo[gunId])drawHud();
+}
 let mag=17,res=51,reloading=false,reloadK=0,kick=0,swayAmp=0,swayT=0,gunK=1,ghost=null,ghostT=0;
 let ringGeo,markMat,scanRet;
 
@@ -376,7 +448,7 @@ function startSim(){
   floorY=0;
   addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();if(e.repeat)return;if(GUNS[gunId].auto){trigger=true;autoT=0}else fire()}if(e.code==='KeyR')doReload();if(e.code==='KeyQ')switchGun()});
   addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')trigger=false});
-  window.dbg={switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp}};
+  window.dbg={openShop,get save(){return save},addCash,switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp}};
   beginScan();
 }
 function simMove(dt){
@@ -429,13 +501,13 @@ function beginHunt(){
   if(spots.length<6){say(`Find ${6-spots.length} more hiding spots first.`);return}
   phase='hunt';clearEnemies();
   for(const s of spots){s.m.visible=false;s.busy=false}scanRet.visible=false;
-  hp=3;score=0;wave=0;resetAmmo();trigger=false;reloading=false;dread=0;scareT=rand(8,14);
+  hp=3;score=0;wave=0;runCash=0;refreshWpn();resetAmmo();trigger=false;reloading=false;dread=0;scareT=rand(8,14);
   drawHud();show(null);$('hud').classList.remove('hide');gunEl.classList.remove('hide');$('top').classList.remove('hide');
   if(drone)drone.gain.setTargetAtTime(1,ac.currentTime,2);
   nextWave();
 }
 function nextWave(){wave++;toSpawn=Math.min(1+wave,8);maxAlive=Math.min(1+Math.floor(wave/2),3);spawnT=2.5;gapT=0;$('wave').textContent='Wave '+wave;say(wave===1?'Something is in here with you. Find it.':`Wave ${wave}. More of them.`,4)}
-function drawHud(){[...$('hp').children].forEach((h,i)=>h.classList.toggle('off',i>=hp));$('score').textContent=score;$('mag').textContent=mag;$('res').textContent=res;$('rel').classList.toggle('need',mag===0&&!reloading);const o=gunId==='pistol'?'smg':'pistol';$('wpnName').textContent=GUNS[o].name;$('wpn').querySelector('small').style.display=GUNS[o].upgrade?'':'none'}
+function drawHud(){[...$('hp').children].forEach((h,i)=>h.classList.toggle('off',i>=hp));$('score').textContent=score;$('mag').textContent=mag;$('res').textContent=res;$('rel').classList.toggle('need',mag===0&&!reloading);const own=Object.keys(GUNS).filter(owns),o=own[(own.indexOf(gunId)+1)%own.length]||'pistol';$('wpnName').textContent=GUNS[o].name}
 function angleTo(v){const d=new THREE.Vector3(v.x-head.pos.x,0,v.z-head.pos.z).normalize(),f=new THREE.Vector3(head.fwd.x,0,head.fwd.z).normalize();return Math.acos(clamp(d.dot(f),-1,1))}
 function pickSpot(min,max,behind,filter){
   let best=null,bs=-1e9;
@@ -507,7 +579,7 @@ function removeEnemy(e){e.spot.busy=false;e.snd.stop();scene.remove(e.g);const i
 function clearEnemies(){for(const e of [...enemies])removeEnemy(e)}
 function gameOver(){
   phase='over';for(const e of [...enemies])if(e.state!=='dying'){e.state='dying';e.t=e.kind==='burglar'?2.4:0;e.fell=1}
-  $('stats').textContent=`Score ${score}. You reached wave ${wave}.`;show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');
+  $('stats').innerHTML=`Score ${score}. You reached wave ${wave}.<br><span class="cash">+${fmt(runCash)}</span> cash earned · total ${fmt(save.cash)}`;show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');
   if(drone)drone.gain.setTargetAtTime(0,ac.currentTime,1);
 }
 function puff(pos){
@@ -564,7 +636,7 @@ function fire(){
 function damage(e,hs){
   e.hp-=hs?2:1;sfxHit();const hm=$('hitm');hm.textContent=hs?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);
   const c=hbPos(e,e.hit[0]);puff(c);
-  if(e.hp<=0){e.state='dying';e.t=0;e.snd.growl(false);say(pick(['Got him.','He’s down.','One less.']),1.5);sfxDie(e.g.position);score+=hs?150:100;drawHud();vib([30,20,60])}
+  if(e.hp<=0){e.state='dying';e.t=0;e.snd.growl(false);say(pick(['Got him.','He’s down.','One less.']),1.5);sfxDie(e.g.position);score+=hs?150:100;addCash(hs?15:10);runCash+=hs?15:10;drawHud();vib([30,20,60])}
   else{const dx=e.g.position.x-head.pos.x,dz=e.g.position.z-head.pos.z,l=Math.hypot(dx,dz)||1;e.g.position.x+=dx/l*.2;e.g.position.z+=dz/l*.2;e.pause=.5;if(e.kind==='burglar'){if(e.state==='notice')e.noticeT=0;playAnim(e,'hit',.08);e.hitT=.6}}
 }
 function doReload(){
@@ -604,27 +676,32 @@ document.querySelectorAll('.ui').forEach(el=>el.addEventListener('beforexrselect
 $('fire').addEventListener('pointerdown',e=>{e.preventDefault();if(GUNS[gunId].auto){trigger=true;autoT=0}else fire()});
 for(const ev of ['pointerup','pointercancel','pointerleave'])$('fire').addEventListener(ev,()=>trigger=false);
 $('wpn').addEventListener('click',switchGun);
+$('shopBtn').addEventListener('click',openShop);$('overShop').addEventListener('click',openShop);$('shopClose').addEventListener('click',closeShop);
+$('shop').addEventListener('beforexrselect',e=>e.preventDefault());
+$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(b)unlock(b.dataset.buy,b.dataset.how)});
+$('shopReset').addEventListener('click',()=>{save={owned:['pistol'],cash:0};persist();gunId='pistol';updCash();renderShop();refreshWpn();toast('Shop reset.')});
+updCash();
 $('rel').addEventListener('click',doReload);
 $('hunt').addEventListener('click',beginHunt);
 $('again').addEventListener('click',beginHunt);
 $('rescan').addEventListener('click',beginScan);
 $('exit').addEventListener('click',()=>{if(xrs)xrs.end();else location.href=location.pathname});
 let drag=null;
-ov.addEventListener('pointerdown',e=>{if(e.target.closest('button,.panel'))return;drag={x:e.clientX,y:e.clientY,yaw:look.yaw,pitch:look.pitch}});
+ov.addEventListener('pointerdown',e=>{if(e.target.closest('button,.panel,#shop'))return;drag={x:e.clientX,y:e.clientY,yaw:look.yaw,pitch:look.pitch}});
 addEventListener('pointermove',e=>{if(!drag||!SIM)return;look.yaw=drag.yaw-(e.clientX-drag.x)*.005;look.pitch=clamp(drag.pitch-(e.clientY-drag.y)*.005,-1.2,1.2)});
 addEventListener('pointerup',e=>{if(drag&&!SIM&&e.clientY-drag.y>70)doReload();drag=null}); // swipe down = reload
 
 /* ---------- boot ---------- */
-const playBtn=$('play');let arOk=false,loaded=false;
-const loadP=loadBurglars(f=>{if(!loaded)playBtn.textContent='Loading bad guys '+Math.round(f*100)+'%'}).then(r=>{loaded=true;const bad=r.filter(x=>x.status!=='fulfilled').length;if(bad)console.warn(bad+' burglar model(s) failed to load');refreshPlay()});
+const playBtn=$('play');let arOk=false,arNo=false,loaded=false;
+const loadP=loadBurglars(f=>{if(!loaded&&!arNo)playBtn.textContent='Loading bad guys '+Math.round(f*100)+'%'}).then(r=>{loaded=true;const bad=r.filter(x=>x.status!=='fulfilled').length;if(bad)console.warn(bad+' burglar model(s) failed to load');refreshPlay()});
 function refreshPlay(){if(arOk&&loaded){playBtn.disabled=false;playBtn.textContent='Start'}}
 const play=playBtn;
 if(SIM){loadP.then(startSim)}
-else if(!window.isSecureContext){play.textContent='Needs a secure link';$('status').textContent='Open this page over https (or localhost) to use AR.'}
-else if(!navigator.xr){play.textContent='AR not available';$('status').textContent='This browser has no WebXR. Use Chrome on an ARCore Android phone.'}
+else if(!window.isSecureContext){arNo=true;play.textContent='Needs a secure link';$('status').textContent='Open this page over https (or localhost) to use AR.'}
+else if(!navigator.xr){arNo=true;play.textContent='AR not available';$('status').textContent='This browser has no WebXR. Use Chrome on an ARCore Android phone.'}
 else navigator.xr.isSessionSupported('immersive-ar').then(ok=>{
-  if(ok){arOk=true;if(loaded)refreshPlay();else play.textContent='Loading bad guys…'}else{play.textContent='AR not supported here';$('status').textContent='Use Chrome on an Android phone with Google Play Services for AR.'}
-}).catch(()=>{play.textContent='AR not available'});
+  if(ok){arOk=true;if(loaded)refreshPlay();else play.textContent='Loading bad guys…'}else{arNo=true;play.textContent='AR not supported here';$('status').textContent='Use Chrome on an Android phone with Google Play Services for AR.'}
+}).catch(()=>{arNo=true;play.textContent='AR not available'});
 play.addEventListener('click',startAR);
 </script>
 </body>
