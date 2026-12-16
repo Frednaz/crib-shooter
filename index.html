@@ -128,13 +128,14 @@ let msgTimer=0;
 function say(t,secs=3){msgEl.textContent=t;msgEl.style.opacity=1;clearTimeout(msgTimer);if(secs)msgTimer=setTimeout(()=>msgEl.style.opacity=0,secs*1000)}
 
 /* ---------- audio (all synthesized) ---------- */
-let ac,master,noiseBuf,drone;
+let ac,master,noiseBuf,drone,verb;const distCurve=(()=>{const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(3*x)}return c})();
 function initAudio(){
   if(ac){ac.resume();return}
   try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
   master=ac.createGain();master.gain.value=.9;
   const comp=ac.createDynamicsCompressor();master.connect(comp).connect(ac.destination);
   const len=ac.sampleRate*2;noiseBuf=ac.createBuffer(1,len,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  {const len=ac.sampleRate*1.2,b=ac.createBuffer(2,len,ac.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=i<ac.sampleRate*.006?0:(Math.random()*2-1)*Math.pow(1-i/len,4)}verb=ac.createConvolver();verb.buffer=b;const vg=ac.createGain();vg.gain.value=.4;verb.connect(vg).connect(master)}
   drone=ac.createGain();drone.gain.value=0;drone.connect(master);
   for(const f of [41,41.6,61.8]){const o=ac.createOscillator();o.frequency.value=f;const g=ac.createGain();g.gain.value=.05;o.connect(g).connect(drone);o.start()}
   const n=noise(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=180;const ng=ac.createGain();ng.gain.value=.05;n.connect(lp).connect(ng).connect(drone);n.start();
@@ -148,9 +149,23 @@ function listener(){
   else{l.setPosition(p.x,p.y,p.z);l.setOrientation(f.x,f.y,f.z,u.x,u.y,u.z)}
 }
 function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
-function sfxShot(){if(!ac)return;const t=ac.currentTime;
-  const n=noise(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.setValueAtTime(5000,t);f.frequency.exponentialRampToValueAtTime(600,t+.25);env(g,t,.002,1.2,.3);n.connect(f).connect(g).connect(master);n.start(t);n.stop(t+.4);
-  const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(40,t+.15);env(og,t,.002,.9,.18);o.connect(og).connect(master);o.start(t);o.stop(t+.25)}
+function sfxShot(){if(!ac)return;const t=ac.currentTime,out=ac.createGain();out.gain.value=.9;out.connect(master);out.connect(verb);
+  let n=noise(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=1800;g.gain.setValueAtTime(1.6,t);g.gain.exponentialRampToValueAtTime(.001,t+.035);n.connect(f).connect(g).connect(out);n.start(t,Math.random());n.stop(t+.05);
+  n=noise();const f2=ac.createBiquadFilter(),ws=ac.createWaveShaper(),g2=ac.createGain();f2.type='lowpass';f2.frequency.setValueAtTime(7000,t);f2.frequency.exponentialRampToValueAtTime(280,t+.2);ws.curve=distCurve;g2.gain.setValueAtTime(1.4,t);g2.gain.exponentialRampToValueAtTime(.001,t+.24);n.connect(f2).connect(ws).connect(g2).connect(out);n.start(t,Math.random());n.stop(t+.28);
+  const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(115,t);o.frequency.exponentialRampToValueAtTime(36,t+.13);og.gain.setValueAtTime(1.6,t);og.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(og).connect(out);o.start(t);o.stop(t+.22);
+  metal(t+.035,2300,.45,.03);metal(t+.065,3400,.3,.02);
+  const ct=t+rand(.38,.55);for(let i=0;i<4;i++)ping(ct+i*rand(.06,.13),rand(5200,7400),.1/(i+1));
+}
+function metal(t,fr,a,d,dest){const n=noise(),bp=ac.createBiquadFilter(),g=ac.createGain();bp.type='bandpass';bp.frequency.value=fr;bp.Q.value=3;g.gain.setValueAtTime(a,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(bp).connect(g).connect(dest||master);n.start(t,Math.random());n.stop(t+d+.03)}
+function ping(t,fr,a){for(const m of [1,1.47,2.09]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr*m*.55;g.gain.setValueAtTime(a/m,t);g.gain.exponentialRampToValueAtTime(.0005,t+.2);o.connect(g).connect(master);o.start(t);o.stop(t+.22)}}
+function thud(t,a){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(60,t+.08);g.gain.setValueAtTime(a,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(master);o.start(t);o.stop(t+.15);metal(t,600,a*.6,.06)}
+function sfxDry(){if(!ac)return;metal(ac.currentTime,3200,.5,.025)}
+function sfxReload(empty){if(!ac)return;const t=ac.currentTime;
+  metal(t,1900,.5,.03);metal(t+.02,1200,.3,.04);
+  thud(t+.32,.7);metal(t+.36,4200,.12,.05);
+  metal(t+.72,1500,.4,.04);metal(t+.8,900,.8,.05);thud(t+.8,.35);
+  if(empty){const n=noise(),bp=ac.createBiquadFilter(),g=ac.createGain();bp.type='bandpass';bp.frequency.setValueAtTime(1800,t+1.0);bp.frequency.linearRampToValueAtTime(3200,t+1.08);bp.Q.value=2;g.gain.setValueAtTime(.0001,t+1.0);g.gain.linearRampToValueAtTime(.3,t+1.06);g.gain.exponentialRampToValueAtTime(.001,t+1.1);n.connect(bp).connect(g).connect(master);n.start(t+1.0,Math.random());n.stop(t+1.12);metal(t+1.16,2600,.9,.04);thud(t+1.16,.3)}
+}
 function sfxClick(hi=1){if(!ac)return;const t=ac.currentTime,n=noise(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='bandpass';f.frequency.value=2500*hi;f.Q.value=4;env(g,t,.001,.6,.05);n.connect(f).connect(g).connect(master);n.start(t);n.stop(t+.1)}
 function sfxBlip(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=880;env(g,t,.005,.12,.12);o.connect(g).connect(master);o.start(t);o.stop(t+.2)}
 function sfxSting(v){if(!ac)return;const t=ac.currentTime,p=panner(v,1.2),g=ac.createGain();g.connect(p);env(g,t,.02,.55,1.1);
@@ -447,7 +462,7 @@ function updHunt(dt){
 /* ---------- gun ---------- */
 function fire(){
   if(phase!=='hunt'||reloading)return;
-  if(mag===0){sfxClick(.6);say('Empty. Reload!',1.5);doReload();return}
+  if(mag===0){sfxDry();say('Empty. Reload!',1.5);doReload();return}
   mag--;drawHud();sfxShot();kick=1;vib(25);
   flashEl.style.opacity=1;setTimeout(()=>flashEl.style.opacity=0,60);
   ret.classList.add('pulse');setTimeout(()=>ret.classList.remove('pulse'),90);
@@ -467,9 +482,8 @@ function damage(e,hs){
 function doReload(){
   if(phase!=='hunt'||reloading||mag===17)return;
   if(res===0){say('Out of ammo!',1.5);return}
-  reloading=true;$('rel').classList.remove('need');sfxClick(.8);say('Reloading…',1.2);
-  setTimeout(()=>sfxClick(1.3),700);
-  setTimeout(()=>{const take=Math.min(17-mag,res);mag+=take;res-=take;reloading=false;drawHud();sfxClick(1.6)},1300);
+  const empty=mag===0;reloading=true;$('rel').classList.remove('need');sfxReload(empty);say('Reloading…',1.2);
+  setTimeout(()=>{const take=Math.min(17-mag,res);mag+=take;res-=take;reloading=false;drawHud()},empty?1350:1000);
 }
 function swayGun(dt){
   const target=clamp(speed/.8,0,1);swayAmp+=(target-swayAmp)*Math.min(1,dt*4);
