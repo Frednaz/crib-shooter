@@ -102,9 +102,12 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   </div>
 </div>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const $=id=>document.getElementById(id);
 const ov=$('ov'),gunEl=$('gun'),flashEl=$('flash'),ret=$('ret'),msgEl=$('msg');
 const SIM=new URLSearchParams(location.search).has('sim');
@@ -159,6 +162,7 @@ function sfxShot(){if(!ac)return;const t=ac.currentTime,out=ac.createGain();out.
 function metal(t,fr,a,d,dest){const n=noise(),bp=ac.createBiquadFilter(),g=ac.createGain();bp.type='bandpass';bp.frequency.value=fr;bp.Q.value=3;g.gain.setValueAtTime(a,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(bp).connect(g).connect(dest||master);n.start(t,Math.random());n.stop(t+d+.03)}
 function ping(t,fr,a){for(const m of [1,1.47,2.09]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr*m*.55;g.gain.setValueAtTime(a/m,t);g.gain.exponentialRampToValueAtTime(.0005,t+.2);o.connect(g).connect(master);o.start(t);o.stop(t+.22)}}
 function thud(t,a){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(60,t+.08);g.gain.setValueAtTime(a,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(master);o.start(t);o.stop(t+.15);metal(t,600,a*.6,.06)}
+function sfxStep(v,run){if(!ac)return;const t=ac.currentTime,p=panner(v,0),n=noise(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='lowpass';f.frequency.value=run?420:300;g.gain.setValueAtTime(run?.9:.6,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);n.connect(f).connect(g).connect(p);n.start(t,Math.random());n.stop(t+.12);setTimeout(()=>{try{p.disconnect()}catch(e){}},400)}
 function sfxDry(){if(!ac)return;metal(ac.currentTime,3200,.5,.025)}
 function sfxReload(empty){if(!ac)return;const t=ac.currentTime;
   metal(t,1900,.5,.03);metal(t+.02,1200,.3,.04);
@@ -180,8 +184,8 @@ function sfxCreak(v){if(!ac)return;const t=ac.currentTime,p=panner(v,.5),o=ac.cr
 function sfxKnock(v){if(!ac)return;const t=ac.currentTime,p=panner(v,1);for(let i=0;i<3;i++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=95;env(g,t+i*.2,.002,.9,.09);o.connect(g).connect(p);o.start(t+i*.2);o.stop(t+i*.2+.15)}}
 function breath(v,kind){
   if(!ac)return{p:null,growl(){},stop(){}};
-  const out=ac.createGain();out.gain.value=0;const p=panner(v,kind==='shade'?1.4:.3);out.connect(p);
-  const n=noise(),bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=kind==='shade'?650:1500;bp.Q.value=1.3;
+  const out=ac.createGain();out.gain.value=0;const p=panner(v,kind==='crawler'?.3:1.5);out.connect(p);
+  const n=noise(),bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=kind==='crawler'?1500:700;bp.Q.value=1.3;
   const g=ac.createGain();g.gain.value=.35;const lfo=ac.createOscillator();lfo.frequency.value=rand(.3,.45);const lg=ac.createGain();lg.gain.value=.35;lfo.connect(lg).connect(g.gain);
   n.connect(bp).connect(g).connect(out);
   const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=kind==='shade'?52:105;const ol=ac.createBiquadFilter();ol.type='lowpass';ol.frequency.value=320;const og=ac.createGain();og.gain.value=0;
@@ -231,7 +235,65 @@ function makeCrawler(){
   const legs=[];for(let i=0;i<6;i++){const s=i%2?1:-1,z=-.25+Math.floor(i/2)*.25;const p=new THREE.Group();p.position.set(.18*s,.26,z);const l=new THREE.Mesh(G.cleg,m.body);l.position.set(.17*s,-.05,0);l.rotation.z=1.0*s;p.add(l);body.add(p);legs.push(p)}
   return{g,body,legs,hd,m,hit:[{o:new THREE.Vector3(0,.25,.1),r:.42,head:false}],twT:0}
 }
-function setOpacity(e,o){e.m.body.opacity=o;e.m.eye.opacity=o;e.m.glow.opacity=o;e.m.shadow.opacity=o}
+function setOpacity(e,o){if(e.mats){for(const m of e.mats)m.opacity=o;return}e.m.body.opacity=o;e.m.eye.opacity=o;e.m.glow.opacity=o;e.m.shadow.opacity=o}
+/* ---------- burglars (rigged, animated GLB models) ---------- */
+const T=[],loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+function loadBurglars(onp){
+  const files=['burglar1.glb','burglar2.glb','burglar3.glb'],prog=files.map(()=>0);
+  return Promise.allSettled(files.map((f,i)=>new Promise((res,rej)=>loader.load(f,g=>{
+    const root=g.scene;root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root);
+    T.push({scene:root,clips:g.animations,h:box.max.y-box.min.y,minY:box.min.y,name:f});prog[i]=1;onp(prog.reduce((a,b)=>a+b)/files.length);res();
+  },x=>{if(x.total){prog[i]=x.loaded/x.total;onp(prog.reduce((a,b)=>a+b)/files.length)}},rej))));
+}
+function makeBurglar(){
+  const t=pick(T),m=SkeletonUtils.clone(t.scene),H=rand(1.74,1.9),k=H/t.h;
+  m.scale.setScalar(k);m.position.y=-t.minY*k;
+  const g=new THREE.Group();g.add(m);
+  const sh=new THREE.Mesh(G.shadow,new THREE.MeshBasicMaterial({map:G.shadowTex,transparent:true,depthWrite:false}));sh.scale.setScalar(.9);sh.position.y=.005;g.add(sh);
+  const mats=[sh.material];
+  m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material=o.material.clone();o.material.transparent=true;mats.push(o.material)}});
+  const mixer=new THREE.AnimationMixer(m),A={};
+  for(const c of t.clips){const n=c.name.toLowerCase(),key=n.includes('walk')?'walk':n.includes('run')?'run':n.includes('look')?'look':n.includes('hit')?'hit':n.includes('fall')?'fall':null;if(key&&!A[key])A[key]=mixer.clipAction(c)}
+  if(!A.look&&t.clips[0])A.look=mixer.clipAction(t.clips[0]);
+  for(const key of ['hit','fall'])if(A[key]){A[key].setLoop(THREE.LoopOnce,1);A[key].clampWhenFinished=true}
+  return{g,model:m,mixer,A,mats,cur:null,H,hit:burglarHits(m,H),twT:0,stepT:0,hitT:0};
+}
+function burglarHits(m,H){
+  const B=n=>m.getObjectByName(n),chest=B('Spine01'),hip=B('Hip'),hd=B('Head');
+  if(!chest||!hd)return[{o:new THREE.Vector3(0,H*.6,0),r:.3},{o:new THREE.Vector3(0,H*.92,0),r:.15,head:true}];
+  return[{bone:chest,off:new THREE.Vector3(0,.05,0),r:.3},{bone:hip||chest,off:new THREE.Vector3(0,0,0),r:.26},{bone:hd,off:new THREE.Vector3(0,.09,0),r:.15,head:true}];
+}
+function hbPos(e,hb){return hb.bone?hb.bone.getWorldPosition(new THREE.Vector3()).add(hb.off):hb.o.clone().applyMatrix4(e.g.matrixWorld)}
+function playAnim(e,key,fade=.25){const a=e.A[key]||e.A.walk;if(!a)return;if(e.cur===a&&key!=='hit')return;a.reset().setEffectiveWeight(1).fadeIn(fade).play();if(e.cur&&e.cur!==a)e.cur.fadeOut(fade);e.cur=a}
+function turnTo(e,dt,rate){const g=e.g,tg=Math.atan2(head.pos.x-g.position.x,head.pos.z-g.position.z);let d=tg-g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));g.rotation.y+=d*Math.min(1,dt*rate)}
+function reveal(e){e.state='notice';e.t=0;e.noticeT=rand(.9,1.8);e.g.visible=true;playAnim(e,'look',0)}
+function updBurglar(e,dt,d){
+  const g=e.g;
+  if(e.state==='lurk'){
+    e.lurk+=dt;const ang=angleTo(g.position);
+    if((d<3.6&&ang<.8)||d<1.5)reveal(e);
+    else if(e.lurk>e.lurkMax){
+      const s=pickSpot(2.2,5,true,isFloor);
+      if(s){e.spot.busy=false;e.spot=s;s.busy=true;g.position.set(s.pos.x,floorY,s.pos.z)}
+      reveal(e);e.noticeT=.3;say(angleTo(g.position)>1.6?'Behind you.':'He’s coming.',2);
+    }
+  }else if(e.state==='notice'){
+    if(e.t>e.noticeT*.6)turnTo(e,dt,4);
+    if(e.t>e.noticeT){e.state='stalk';e.t=0;e.run=Math.random()<Math.min(.15+wave*.1,.6);playAnim(e,e.run?'run':'walk');sfxSting(g.position);vib([40,30,80]);say(pick(['He sees you!','Shoot!','Here he comes!']),1.5)}
+  }else if(e.state==='stalk'){
+    turnTo(e,dt,6);
+    if(e.hitT>0){e.hitT-=dt;if(e.hitT<=0)playAnim(e,e.run?'run':'walk',.2)}
+    else{
+      const sp=e.run?2.1:.85+wave*.05,dx=head.pos.x-g.position.x,dz=head.pos.z-g.position.z,l=Math.hypot(dx,dz)||1;
+      g.position.x+=dx/l*sp*dt;g.position.z+=dz/l*sp*dt;
+      e.stepT-=dt;if(e.stepT<=0){e.stepT=e.run?.33:.56;sfxStep(g.position,e.run)}
+    }
+    if(d<.65)attack(e);
+  }else if(e.state==='dying'){
+    if(!e.fell){e.fell=1;playAnim(e,'fall',.1)}
+    if(e.t>2.4){const k=(e.t-2.4)/.8;setOpacity(e,Math.max(0,1-k));if(k>=1)removeEnemy(e)}
+  }
+}
 
 /* ---------- setup ---------- */
 function initThree(){
@@ -360,22 +422,23 @@ function pickSpot(min,max,behind,filter){
 }
 const isFloor=s=>s.pos.y<floorY+.25,isRaised=s=>!isFloor(s);
 function spawnEnemy(){
-  let kind=Math.random()<.25+wave*.06?'crawler':'shade';
-  let s=pickSpot(1.8,99,true,kind==='shade'?isFloor:isRaised)||pickSpot(1.8,99,true)||pickSpot(0,99,true);
+  let kind=T.length?'burglar':Math.random()<.25+wave*.06?'crawler':'shade';
+  let s=pickSpot(1.8,99,true,kind==='crawler'?isRaised:isFloor)||pickSpot(1.8,99,true)||pickSpot(0,99,true);
   if(!s)return false;
   if(kind==='shade'&&isRaised(s)&&Math.random()<.7)kind='crawler';
-  const e=kind==='shade'?makeShade():makeCrawler();
-  Object.assign(e,{kind,spot:s,state:'lurk',t:0,lurk:0,lurkMax:Math.max(8,24-wave*2.5)+rand(0,6),hp:kind==='shade'?2:1,pause:0});
-  s.busy=true;e.g.position.set(s.pos.x,kind==='shade'?floorY:s.pos.y,s.pos.z);e.g.rotation.y=rand(0,6.28);e.g.visible=false;scene.add(e.g);
+  const e=kind==='burglar'?makeBurglar():kind==='shade'?makeShade():makeCrawler();
+  Object.assign(e,{kind,spot:s,state:'lurk',t:0,lurk:0,lurkMax:Math.max(8,24-wave*2.5)+rand(0,6),hp:kind==='crawler'?1:2,pause:0});
+  s.busy=true;e.g.position.set(s.pos.x,kind==='crawler'?s.pos.y:floorY,s.pos.z);e.g.rotation.y=rand(0,6.28);e.g.visible=false;scene.add(e.g);
   e.snd=breath(e.g.position,kind);enemies.push(e);
-  say(pick(['You hear breathing.','Something moved.','Listen…','It’s close. Look around.','Check the corners.']));
+  say(pick(kind==='burglar'?['Someone is in your place.','You hear breathing.','A floorboard creaked.','Listen…','Check every room.']:['You hear breathing.','Something moved.','Listen…','It’s close. Look around.','Check the corners.']));
   return true;
 }
 function face(g){g.rotation.y=Math.atan2(head.pos.x-g.position.x,head.pos.z-g.position.z)}
 function emerge(e){e.state='emerge';e.t=0;e.g.visible=true;e.g.scale.set(1,.01,1);sfxSting(e.g.position);vib([40,30,80]);e.snd.growl(true)}
 function updEnemy(e,dt){
   e.t+=dt;const g=e.g,d=flat(g.position,head.pos);
-  if(e.snd.p)setP(e.snd.p,g.position,e.kind==='shade'?1.4:.3);
+  if(e.snd.p)setP(e.snd.p,g.position,e.kind==='crawler'?.3:1.5);
+  if(e.kind==='burglar'){updBurglar(e,dt,d);e.mixer.update(dt);return}
   if(e.state==='lurk'){
     e.lurk+=dt;const ang=angleTo(g.position);
     if((d<3.2&&ang<.55)||d<1.5)emerge(e);
@@ -420,7 +483,7 @@ function attack(e){
 function removeEnemy(e){e.spot.busy=false;e.snd.stop();scene.remove(e.g);const i=enemies.indexOf(e);if(i>=0)enemies.splice(i,1)}
 function clearEnemies(){for(const e of [...enemies])removeEnemy(e)}
 function gameOver(){
-  phase='over';for(const e of [...enemies])if(e.state!=='dying'){e.state='dying';e.t=0}
+  phase='over';for(const e of [...enemies])if(e.state!=='dying'){e.state='dying';e.t=e.kind==='burglar'?2.4:0;e.fell=1}
   $('stats').textContent=`Score ${score}. You reached wave ${wave}.`;show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');
   if(drone)drone.gain.setTargetAtTime(0,ac.currentTime,1);
 }
@@ -432,13 +495,14 @@ function puff(pos){
 }
 function updFx(dt){
   for(const f of [...fx]){f.t+=dt;const a=f.pts.geometry.attributes.position;for(let i=0;i<f.v.length;i++){f.v[i].y-=2.5*dt;a.array[i*3]+=f.v[i].x*dt;a.array[i*3+1]+=f.v[i].y*dt;a.array[i*3+2]+=f.v[i].z*dt}a.needsUpdate=true;f.pts.material.opacity=Math.max(0,1-f.t/1.2);if(f.t>1.2){scene.remove(f.pts);f.pts.geometry.dispose();fx.splice(fx.indexOf(f),1)}}
-  if(ghost&&ghost.g.visible){ghostT-=dt;setOpacity(ghost,Math.random()<.3?.2:1);face(ghost.g);if(ghostT<=0)ghost.g.visible=false}
+  if(ghost&&ghost.g.visible){if(ghost.mixer)ghost.mixer.update(dt);ghostT-=dt;setOpacity(ghost,Math.random()<.3?.2:1);face(ghost.g);if(ghostT<=0)ghost.g.visible=false}
 }
 function scare(){
   const r=Math.random(),s=pick(spots);if(!s)return;
   if(r<.35){
     const vis=spots.filter(p=>{const d=flat(p.pos,head.pos);return d>2.5&&d<6&&angleTo(p.pos)<.45&&!p.busy});
-    if(vis.length&&ghost){const p=pick(vis);ghost.g.position.set(p.pos.x,floorY,p.pos.z);ghost.g.scale.set(1,1,1);ghost.g.visible=true;ghostT=.35;sfxCreak(p.pos);return}
+    if(T.length&&!ghost.A){scene.remove(ghost.g);ghost=makeBurglar();ghost.g.visible=false;scene.add(ghost.g);playAnim(ghost,'walk',0)}
+    if(vis.length&&ghost){const p=pick(vis);ghost.g.position.set(p.pos.x,floorY,p.pos.z);ghost.g.visible=true;ghostT=ghost.A?.5:.35;sfxCreak(p.pos);return}
   }
   (r<.7?sfxCreak:sfxKnock)(s.pos);
 }
@@ -455,7 +519,7 @@ function updHunt(dt){
   scareT-=dt;if(scareT<=0){scare();scareT=rand(9,20)}
   // sight turns orange over a visible enemy
   let on=false;const ray=new THREE.Ray(head.pos,head.fwd);
-  for(const e of enemies)if(e.state==='stalk'||e.state==='emerge')for(const hb of e.hit){const c=hb.o.clone().applyMatrix4(e.g.matrixWorld);if(ray.distanceSqToPoint(c)<hb.r*hb.r)on=true}
+  for(const e of enemies)if(e.state==='stalk'||e.state==='emerge'||e.state==='notice')for(const hb of e.hit){const c=hbPos(e,hb);if(ray.distanceSqToPoint(c)<hb.r*hb.r)on=true}
   ret.classList.toggle('on',on);
 }
 
@@ -468,16 +532,16 @@ function fire(){
   ret.classList.add('pulse');setTimeout(()=>ret.classList.remove('pulse'),90);
   for(const e of enemies)if(e.state==='lurk')e.lurk+=4;
   const ray=new THREE.Ray(head.pos.clone(),head.fwd.clone());let best=null,bt=1e9,hs=false;
-  for(const e of enemies){if(e.state!=='stalk'&&e.state!=='emerge')continue;
-    for(const hb of e.hit){const c=hb.o.clone().applyMatrix4(e.g.matrixWorld);if(ray.distanceSqToPoint(c)<hb.r*hb.r*1.2){const t=c.sub(ray.origin).dot(ray.direction);if(t>0&&(t<bt||(t<bt+.3&&hb.head))){bt=t;best=e;hs=!!hb.head}}}}
+  for(const e of enemies){if(e.state!=='stalk'&&e.state!=='emerge'&&e.state!=='notice')continue;
+    for(const hb of e.hit){const c=hbPos(e,hb);if(ray.distanceSqToPoint(c)<hb.r*hb.r*1.2){const t=c.sub(ray.origin).dot(ray.direction);if(t>0&&(t<bt||(t<bt+.3&&hb.head))){bt=t;best=e;hs=!!hb.head}}}}
   if(best)damage(best,hs);
   if(mag===0)$('rel').classList.add('need');
 }
 function damage(e,hs){
   e.hp-=hs?2:1;sfxHit();const hm=$('hitm');hm.textContent=hs?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);
-  const c=e.hit[0].o.clone().applyMatrix4(e.g.matrixWorld);puff(c);
-  if(e.hp<=0){e.state='dying';e.t=0;e.snd.growl(false);sfxDie(e.g.position);score+=hs?150:100;drawHud();vib([30,20,60])}
-  else{const dx=e.g.position.x-head.pos.x,dz=e.g.position.z-head.pos.z,l=Math.hypot(dx,dz)||1;e.g.position.x+=dx/l*.25;e.g.position.z+=dz/l*.25;e.pause=.5}
+  const c=hbPos(e,e.hit[0]);puff(c);
+  if(e.hp<=0){e.state='dying';e.t=0;e.snd.growl(false);say(pick(['Got him.','He’s down.','One less.']),1.5);sfxDie(e.g.position);score+=hs?150:100;drawHud();vib([30,20,60])}
+  else{const dx=e.g.position.x-head.pos.x,dz=e.g.position.z-head.pos.z,l=Math.hypot(dx,dz)||1;e.g.position.x+=dx/l*.2;e.g.position.z+=dz/l*.2;e.pause=.5;if(e.kind==='burglar'){if(e.state==='notice')e.noticeT=0;playAnim(e,'hit',.08);e.hitT=.6}}
 }
 function doReload(){
   if(phase!=='hunt'||reloading||mag===17)return;
@@ -524,12 +588,15 @@ addEventListener('pointermove',e=>{if(!drag||!SIM)return;look.yaw=drag.yaw-(e.cl
 addEventListener('pointerup',e=>{if(drag&&!SIM&&e.clientY-drag.y>70)doReload();drag=null}); // swipe down = reload
 
 /* ---------- boot ---------- */
-const play=$('play');
-if(SIM){startSim()}
+const playBtn=$('play');let arOk=false,loaded=false;
+const loadP=loadBurglars(f=>{if(!loaded)playBtn.textContent='Loading bad guys '+Math.round(f*100)+'%'}).then(r=>{loaded=true;const bad=r.filter(x=>x.status!=='fulfilled').length;if(bad)console.warn(bad+' burglar model(s) failed to load');refreshPlay()});
+function refreshPlay(){if(arOk&&loaded){playBtn.disabled=false;playBtn.textContent='Start'}}
+const play=playBtn;
+if(SIM){loadP.then(startSim)}
 else if(!window.isSecureContext){play.textContent='Needs a secure link';$('status').textContent='Open this page over https (or localhost) to use AR.'}
 else if(!navigator.xr){play.textContent='AR not available';$('status').textContent='This browser has no WebXR. Use Chrome on an ARCore Android phone.'}
 else navigator.xr.isSessionSupported('immersive-ar').then(ok=>{
-  if(ok){play.disabled=false;play.textContent='Start'}else{play.textContent='AR not supported here';$('status').textContent='Use Chrome on an Android phone with Google Play Services for AR.'}
+  if(ok){arOk=true;if(loaded)refreshPlay();else play.textContent='Loading bad guys…'}else{play.textContent='AR not supported here';$('status').textContent='Use Chrome on an Android phone with Google Play Services for AR.'}
 }).catch(()=>{play.textContent='AR not available'});
 play.addEventListener('click',startAR);
 </script>
