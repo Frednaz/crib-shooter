@@ -247,7 +247,7 @@ function loadBurglars(onp){
 }
 function makeBurglar(){
   const t=pick(T),m=SkeletonUtils.clone(t.scene),H=rand(1.74,1.9),k=H/t.h;
-  m.scale.setScalar(k);m.position.y=-t.minY*k;
+  m.scale.setScalar(k);m.position.y=-t.minY*k;m.rotation.y=-Math.PI/2;
   const g=new THREE.Group();g.add(m);
   const sh=new THREE.Mesh(G.shadow,new THREE.MeshBasicMaterial({map:G.shadowTex,transparent:true,depthWrite:false}));sh.scale.setScalar(.9);sh.position.y=.005;g.add(sh);
   const mats=[sh.material];
@@ -353,7 +353,7 @@ function startSim(){
   floorY=0;
   addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();fire()}if(e.code==='KeyR')doReload()});
   addEventListener('keyup',e=>keys[e.code]=0);
-  window.dbg={enemies,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp}};
+  window.dbg={enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp}};
   beginScan();
 }
 function simMove(dt){
