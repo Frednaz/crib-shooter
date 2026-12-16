@@ -44,6 +44,8 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #fire{left:50%;margin-left:-11.5cqw;bottom:calc(env(safe-area-inset-bottom) + 5cqw);width:23cqw;height:23cqw;background:rgba(220,30,25,.55)}
 #fire:active{background:rgba(220,30,25,.85)}
 #rel{left:6cqw;bottom:calc(env(safe-area-inset-bottom) + 7cqw);width:17cqw;height:17cqw;background:rgba(0,0,0,.45);font-size:3.6cqw;border-width:.6cqw}
+#wpn{right:6cqw;bottom:calc(env(safe-area-inset-bottom) + 19cqw);width:15cqw;height:15cqw;background:rgba(0,0,0,.45);font-size:3.6cqw;border-width:.6cqw;flex-direction:column;gap:.6cqw}
+#wpn small{font:700 2.3cqw/1 system-ui,sans-serif;letter-spacing:.08em;color:#ffcf4d}
 #rel.need{border-color:var(--red);animation:blink .6s infinite alternate}
 @keyframes blink{to{background:rgba(220,30,25,.6)}}
 #ammo{position:absolute;right:5cqw;bottom:calc(env(safe-area-inset-bottom) + 6cqw);font:800 7cqw/1 "Big Shoulders Display",sans-serif;text-shadow:0 1px 4px #000;display:flex;align-items:baseline;gap:2cqw}
@@ -70,13 +72,13 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   </ul>
   <button id="play" type="button" disabled>Checking your phone…</button>
   <div id="status"></div>
-  <p style="font-size:13px;color:#8a847b;margin-top:10px">On a computer? <a href="?sim">Try the desktop demo</a> (drag to look, WASD to walk, space to fire, R to reload).</p>
+  <p style="font-size:13px;color:#8a847b;margin-top:10px">On a computer? <a href="?sim">Try the desktop demo</a> (drag to look, WASD to walk, space to fire, R to reload, Q to switch guns).</p>
 </div></section>
 
 <div id="ov" hidden>
   <div id="vig"></div>
   <svg id="ret" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="13" fill="none" stroke="#ff2a1f" stroke-width="2.6"/><g stroke="#ff2a1f" stroke-width="2.6"><line x1="30" y1="6" x2="30" y2="24"/><line x1="30" y1="36" x2="30" y2="54"/><line x1="6" y1="30" x2="24" y2="30"/><line x1="36" y1="30" x2="54" y2="30"/></g></svg>
-  <div id="gun" class="hide"><img src="gun.png" alt=""><div id="flash"></div></div>
+  <div id="gun" class="hide"><img id="gunImg" src="gun.png" alt=""><div id="flash"></div></div>
   <div id="hurt"></div>
   <div id="top" class="hide"><div id="hp"><i></i><i></i><i></i></div><span id="wave">Wave 1</span><span id="score">0</span></div>
   <div id="msg"></div>
@@ -85,6 +87,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="hud" class="hide">
     <button id="fire" class="rb ui" type="button">FIRE</button>
     <button id="rel" class="rb ui" type="button">RELOAD</button>
+    <button id="wpn" class="rb ui" type="button" aria-label="Switch gun"><span id="wpnName">SMG</span><small>UPGRADE</small></button>
     <div id="ammo"><span id="mag">17</span><small id="res">51</small></div>
   </div>
   <div id="scan" class="panel ui hide">
@@ -123,6 +126,19 @@ const lastHead=new THREE.Vector3();let haveHead=false,speed=0;
 const spots=[];let ys=[],floorY=0;
 const enemies=[],fx=[];
 let hp=3,score=0,wave=0,toSpawn=0,maxAlive=1,spawnT=0,gapT=0,scareT=12,beatT=0,dread=0;
+const GUNS={
+  pistol:{name:'PISTOL',img:'gun.png',mag:17,res:51,auto:false,spread:0,kick:1,vib:25},
+  smg:{name:'SMG',img:'smg.png',mag:32,res:96,auto:true,rate:.095,spread:.022,kick:.55,vib:12,upgrade:true}
+};
+let gunId='pistol',ammo={},trigger=false,autoT=0;
+function resetAmmo(){for(const k in GUNS)ammo[k]={mag:GUNS[k].mag,res:GUNS[k].res};mag=ammo[gunId].mag;res=ammo[gunId].res}
+function switchGun(){
+  if(phase!=='hunt'||reloading)return;
+  ammo[gunId]={mag,res};gunId=gunId==='pistol'?'smg':'pistol';mag=ammo[gunId].mag;res=ammo[gunId].res;
+  $('gunImg').src=GUNS[gunId].img;trigger=false;reloadK=1;if(ac){metal(ac.currentTime,1400,.5,.04);metal(ac.currentTime+.12,2600,.4,.03)}
+  say(gunId==='smg'?'SMG. Hold FIRE for full auto.':'Pistol.',1.4);drawHud();
+}
+new Image().src='smg.png';
 let mag=17,res=51,reloading=false,reloadK=0,kick=0,swayAmp=0,swayT=0,gunK=1,ghost=null,ghostT=0;
 let ringGeo,markMat,scanRet;
 
@@ -158,6 +174,13 @@ function sfxShot(){if(!ac)return;const t=ac.currentTime,out=ac.createGain();out.
   const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(115,t);o.frequency.exponentialRampToValueAtTime(36,t+.13);og.gain.setValueAtTime(1.6,t);og.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(og).connect(out);o.start(t);o.stop(t+.22);
   metal(t+.035,2300,.45,.03);metal(t+.065,3400,.3,.02);
   const ct=t+rand(.38,.55);for(let i=0;i<4;i++)ping(ct+i*rand(.06,.13),rand(5200,7400),.1/(i+1));
+}
+function sfxSmg(){if(!ac)return;const t=ac.currentTime,out=ac.createGain();out.gain.value=.75;out.connect(master);out.connect(verb);
+  let n=noise(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=2200;g.gain.setValueAtTime(1.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.025);n.connect(f).connect(g).connect(out);n.start(t,Math.random());n.stop(t+.035);
+  n=noise();const f2=ac.createBiquadFilter(),ws=ac.createWaveShaper(),g2=ac.createGain();f2.type='lowpass';f2.frequency.setValueAtTime(6000,t);f2.frequency.exponentialRampToValueAtTime(400,t+.09);ws.curve=distCurve;g2.gain.setValueAtTime(1.1,t);g2.gain.exponentialRampToValueAtTime(.001,t+.1);n.connect(f2).connect(ws).connect(g2).connect(out);n.start(t,Math.random());n.stop(t+.12);
+  const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(40,t+.07);og.gain.setValueAtTime(1,t);og.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(og).connect(out);o.start(t);o.stop(t+.11);
+  metal(t+.03,1700+rand(-150,150),.3,.025);
+  if(Math.random()<.35)ping(t+rand(.3,.5),rand(5200,7400),.06);
 }
 function metal(t,fr,a,d,dest){const n=noise(),bp=ac.createBiquadFilter(),g=ac.createGain();bp.type='bandpass';bp.frequency.value=fr;bp.Q.value=3;g.gain.setValueAtTime(a,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(bp).connect(g).connect(dest||master);n.start(t,Math.random());n.stop(t+d+.03)}
 function ping(t,fr,a){for(const m of [1,1.47,2.09]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr*m*.55;g.gain.setValueAtTime(a/m,t);g.gain.exponentialRampToValueAtTime(.0005,t+.2);o.connect(g).connect(master);o.start(t);o.stop(t+.22)}}
@@ -351,9 +374,9 @@ function startSim(){
   for(let i=0;i<120&&spots.length<22;i++){const x=rand(-6,6),z=rand(-6,6);addSpot(x,0,z,true)}
   for(const [x,z,w,h] of furn)addSpot(x,h,z,true);
   floorY=0;
-  addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();fire()}if(e.code==='KeyR')doReload()});
-  addEventListener('keyup',e=>keys[e.code]=0);
-  window.dbg={enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp}};
+  addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();if(e.repeat)return;if(GUNS[gunId].auto){trigger=true;autoT=0}else fire()}if(e.code==='KeyR')doReload();if(e.code==='KeyQ')switchGun()});
+  addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')trigger=false});
+  window.dbg={switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp}};
   beginScan();
 }
 function simMove(dt){
@@ -406,13 +429,13 @@ function beginHunt(){
   if(spots.length<6){say(`Find ${6-spots.length} more hiding spots first.`);return}
   phase='hunt';clearEnemies();
   for(const s of spots){s.m.visible=false;s.busy=false}scanRet.visible=false;
-  hp=3;score=0;wave=0;mag=17;res=51;reloading=false;dread=0;scareT=rand(8,14);
+  hp=3;score=0;wave=0;resetAmmo();trigger=false;reloading=false;dread=0;scareT=rand(8,14);
   drawHud();show(null);$('hud').classList.remove('hide');gunEl.classList.remove('hide');$('top').classList.remove('hide');
   if(drone)drone.gain.setTargetAtTime(1,ac.currentTime,2);
   nextWave();
 }
 function nextWave(){wave++;toSpawn=Math.min(1+wave,8);maxAlive=Math.min(1+Math.floor(wave/2),3);spawnT=2.5;gapT=0;$('wave').textContent='Wave '+wave;say(wave===1?'Something is in here with you. Find it.':`Wave ${wave}. More of them.`,4)}
-function drawHud(){[...$('hp').children].forEach((h,i)=>h.classList.toggle('off',i>=hp));$('score').textContent=score;$('mag').textContent=mag;$('res').textContent=res;$('rel').classList.toggle('need',mag===0&&!reloading)}
+function drawHud(){[...$('hp').children].forEach((h,i)=>h.classList.toggle('off',i>=hp));$('score').textContent=score;$('mag').textContent=mag;$('res').textContent=res;$('rel').classList.toggle('need',mag===0&&!reloading);const o=gunId==='pistol'?'smg':'pistol';$('wpnName').textContent=GUNS[o].name;$('wpn').querySelector('small').style.display=GUNS[o].upgrade?'':'none'}
 function angleTo(v){const d=new THREE.Vector3(v.x-head.pos.x,0,v.z-head.pos.z).normalize(),f=new THREE.Vector3(head.fwd.x,0,head.fwd.z).normalize();return Math.acos(clamp(d.dot(f),-1,1))}
 function pickSpot(min,max,behind,filter){
   let best=null,bs=-1e9;
@@ -526,12 +549,13 @@ function updHunt(dt){
 /* ---------- gun ---------- */
 function fire(){
   if(phase!=='hunt'||reloading)return;
-  if(mag===0){sfxDry();say('Empty. Reload!',1.5);doReload();return}
-  mag--;drawHud();sfxShot();kick=1;vib(25);
+  if(mag===0){trigger=false;sfxDry();say('Empty. Reload!',1.5);doReload();return}
+  const G=GUNS[gunId];mag--;drawHud();(G.auto?sfxSmg:sfxShot)();kick=Math.min(1.2,kick+G.kick);vib(G.vib);
   flashEl.style.opacity=1;setTimeout(()=>flashEl.style.opacity=0,60);
   ret.classList.add('pulse');setTimeout(()=>ret.classList.remove('pulse'),90);
   for(const e of enemies)if(e.state==='lurk')e.lurk+=4;
-  const ray=new THREE.Ray(head.pos.clone(),head.fwd.clone());let best=null,bt=1e9,hs=false;
+  const dir=head.fwd.clone();if(G.spread){dir.x+=rand(-1,1)*G.spread;dir.y+=rand(-1,1)*G.spread;dir.z+=rand(-1,1)*G.spread;dir.normalize()}
+  const ray=new THREE.Ray(head.pos.clone(),dir);let best=null,bt=1e9,hs=false;
   for(const e of enemies){if(e.state!=='stalk'&&e.state!=='emerge'&&e.state!=='notice')continue;
     for(const hb of e.hit){const c=hbPos(e,hb);if(ray.distanceSqToPoint(c)<hb.r*hb.r*1.2){const t=c.sub(ray.origin).dot(ray.direction);if(t>0&&(t<bt||(t<bt+.3&&hb.head))){bt=t;best=e;hs=!!hb.head}}}}
   if(best)damage(best,hs);
@@ -544,10 +568,10 @@ function damage(e,hs){
   else{const dx=e.g.position.x-head.pos.x,dz=e.g.position.z-head.pos.z,l=Math.hypot(dx,dz)||1;e.g.position.x+=dx/l*.2;e.g.position.z+=dz/l*.2;e.pause=.5;if(e.kind==='burglar'){if(e.state==='notice')e.noticeT=0;playAnim(e,'hit',.08);e.hitT=.6}}
 }
 function doReload(){
-  if(phase!=='hunt'||reloading||mag===17)return;
+  const M=GUNS[gunId].mag;if(phase!=='hunt'||reloading||mag===M)return;
   if(res===0){say('Out of ammo!',1.5);return}
   const empty=mag===0;reloading=true;$('rel').classList.remove('need');sfxReload(empty);say('Reloading…',1.2);
-  setTimeout(()=>{const take=Math.min(17-mag,res);mag+=take;res-=take;reloading=false;drawHud()},empty?1350:1000);
+  setTimeout(()=>{const take=Math.min(M-mag,res);mag+=take;res-=take;reloading=false;drawHud()},empty?1350:1000);
 }
 function swayGun(dt){
   const target=clamp(speed/.8,0,1);swayAmp+=(target-swayAmp)*Math.min(1,dt*4);
@@ -570,13 +594,16 @@ function loop(time,frame){
   listener();
   if(phase==='hunt')updHunt(dt);
   for(const e of [...enemies])if(e.state==='dying'&&phase!=='hunt')updEnemy(e,dt);
+  if(trigger&&GUNS[gunId].auto&&phase==='hunt'){autoT-=dt;while(autoT<=0&&trigger){fire();autoT+=GUNS[gunId].rate}}
   updFx(dt);swayGun(dt);
   renderer.render(scene,camera);
 }
 
 /* ---------- input ---------- */
 document.querySelectorAll('.ui').forEach(el=>el.addEventListener('beforexrselect',e=>e.preventDefault()));
-$('fire').addEventListener('pointerdown',e=>{e.preventDefault();fire()});
+$('fire').addEventListener('pointerdown',e=>{e.preventDefault();if(GUNS[gunId].auto){trigger=true;autoT=0}else fire()});
+for(const ev of ['pointerup','pointercancel','pointerleave'])$('fire').addEventListener(ev,()=>trigger=false);
+$('wpn').addEventListener('click',switchGun);
 $('rel').addEventListener('click',doReload);
 $('hunt').addEventListener('click',beginHunt);
 $('again').addEventListener('click',beginHunt);
