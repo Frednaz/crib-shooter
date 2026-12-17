@@ -129,9 +129,9 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   </div>
   <div id="scan" class="panel ui hide">
     <h2>Scan your place</h2>
-    <p>Walk slowly through every room. Sweep the camera over floors, couches, beds and tables. Bad guys hide where you scan.</p>
+    <p>Walk slowly through every room. Sweep the camera over floors and along the walls and doorways. Red dots show the walls and furniture it found.</p>
     <div class="n" id="cnt">0</div>
-    <p>hiding spots found. 6 or more to start, more is scarier.</p>
+    <p>hiding spots found. 6 or more to start, more is scarier.<br><span id="wcnt">0</span> wall and furniture points mapped.</p>
     <button id="hunt" type="button">Start the hunt</button>
   </div>
   <div id="over" class="panel ui hide">
@@ -151,7 +151,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const $=id=>document.getElementById(id);
 const ov=$('ov'),gunEl=$('gun'),flashEl=$('flash'),ret=$('ret'),msgEl=$('msg');
-const SIM=new URLSearchParams(location.search).has('sim');
+const SIM=new URLSearchParams(location.search).has('sim'),MAPDBG=new URLSearchParams(location.search).has('map');
 const rand=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -363,15 +363,15 @@ function burglarHits(m,H){
 }
 function hbPos(e,hb){return hb.bone?hb.bone.getWorldPosition(new THREE.Vector3()).add(hb.off):hb.o.clone().applyMatrix4(e.g.matrixWorld)}
 function playAnim(e,key,fade=.25){const a=e.A[key]||e.A.walk;if(!a)return;if(e.cur===a&&key!=='hit')return;a.reset().setEffectiveWeight(1).fadeIn(fade).play();if(e.cur&&e.cur!==a)e.cur.fadeOut(fade);e.cur=a}
-function turnTo(e,dt,rate){const g=e.g,tg=Math.atan2(head.pos.x-g.position.x,head.pos.z-g.position.z);let d=tg-g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));g.rotation.y+=d*Math.min(1,dt*rate)}
+function turnTo(e,dt,rate,p=head.pos){const g=e.g,tg=Math.atan2(p.x-g.position.x,p.z-g.position.z);let d=tg-g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));g.rotation.y+=d*Math.min(1,dt*rate)}
 function reveal(e){e.state='notice';e.t=0;e.noticeT=rand(.9,1.8);e.g.visible=true;playAnim(e,'look',0)}
 function updBurglar(e,dt,d){
   const g=e.g;
   if(e.state==='lurk'){
     e.lurk+=dt;const ang=angleTo(g.position);
-    if((d<3.6&&ang<.8)||d<1.5)reveal(e);
+    if((d<3.6&&ang<.8&&los(head.pos,g.position))||d<1.5)reveal(e);
     else if(e.lurk>e.lurkMax){
-      const s=pickSpot(2.2,5,true,isFloor);
+      const s=pickBurglarSpot(2.2,5);
       if(s){e.spot.busy=false;e.spot=s;s.busy=true;g.position.set(s.pos.x,floorY,s.pos.z)}
       reveal(e);e.noticeT=.3;say(angleTo(g.position)>1.6?'Behind you.':'He’s coming.',2);
     }
@@ -379,10 +379,16 @@ function updBurglar(e,dt,d){
     if(e.t>e.noticeT*.6)turnTo(e,dt,4);
     if(e.t>e.noticeT){e.state='stalk';e.t=0;e.run=Math.random()<Math.min(.15+wave*.1,.6);playAnim(e,e.run?'run':'walk');sfxSting(g.position);vib([40,30,80]);say(pick(['He sees you!','Shoot!','Here he comes!']),1.5)}
   }else if(e.state==='stalk'){
-    turnTo(e,dt,6);
+    // walk around walls and furniture: follow the path, cutting corners only where he can see through
+    let tgt=head.pos;
+    if(!los(g.position,head.pos)){
+      e.repath=(e.repath||0)-dt;if(e.repath<=0||!e.path){e.repath=.5;e.path=findPath(g.position,head.pos,14)}
+      if(e.path&&e.path.length){while(e.path.length>1&&los(g.position,e.path[1]))e.path.shift();if(flat(g.position,e.path[0])<.2&&e.path.length>1)e.path.shift();tgt=e.path[0]}
+    }else e.path=null;
+    turnTo(e,dt,6,tgt);
     if(e.hitT>0){e.hitT-=dt;if(e.hitT<=0)playAnim(e,e.run?'run':'walk',.2)}
     else{
-      const sp=e.run?2.1:.85+wave*.05,dx=head.pos.x-g.position.x,dz=head.pos.z-g.position.z,l=Math.hypot(dx,dz)||1;
+      const sp=e.run?2.1:.85+wave*.05,dx=tgt.x-g.position.x,dz=tgt.z-g.position.z,l=Math.hypot(dx,dz)||1;
       g.position.x+=dx/l*sp*dt;g.position.z+=dz/l*sp*dt;
       e.stepT-=dt;if(e.stepT<=0){e.stepT=e.run?.33:.56;sfxStep(g.position,e.run)}
     }
@@ -418,8 +424,12 @@ async function startAR(){
   initAudio();
   ov.hidden=false;
   let s;
-  try{s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:ov}})}
-  catch(e){ov.hidden=true;$('status').textContent='Could not start AR: '+e.message;return}
+  const base={requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:ov}};
+  try{s=await navigator.xr.requestSession('immersive-ar',{...base,optionalFeatures:['dom-overlay','depth-sensing'],depthSensing:{usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha','float32']}})}
+  catch(e){try{s=await navigator.xr.requestSession('immersive-ar',base)}catch(e2){ov.hidden=true;$('status').textContent='Could not start AR: '+e2.message;return}}
+  hasDepth=!!(s.enabledFeatures&&s.enabledFeatures.includes('depth-sensing'))&&s.depthUsage!=='gpu-optimized';
+  // three.js would try the GPU depth path, which Chrome on Android does not have; hide the feature from it
+  if(s.enabledFeatures)try{Object.defineProperty(s,'enabledFeatures',{value:s.enabledFeatures.filter(f=>f!=='depth-sensing'),configurable:true})}catch(e){}
   xrs=s;initThree();showGame();
   renderer.xr.setReferenceSpaceType('local');
   await renderer.xr.setSession(s);
@@ -443,15 +453,16 @@ function startSim(){
   const grid=new THREE.GridHelper(30,30,0x3a332c,0x3a332c);grid.position.y=.002;scene.add(grid);
   const furn=[[2,-3,1.6,.45,.9],[-3,-2,1,.75,1],[4,2,2,.5,.9],[-2,3,1.2,.45,2]];
   const wm=new THREE.MeshStandardMaterial({color:0x9a958c,roughness:1});
-  for(const [x,z,w,h,d] of furn){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wm);b.position.set(x,h/2,z);scene.add(b)}
-  for(const [x,z,w,d] of [[0,-7,14,.2],[0,7,14,.2],[-7,0,.2,14],[7,0,.2,14],[-1.5,-1,.15,3]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,2.5,d),wm);b.position.set(x,1.25,z);scene.add(b)}
+  for(const [x,z,w,h,d] of furn){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wm);b.position.set(x,h/2,z);scene.add(b);simSolids.push(b)}
+  simSolids.push(fl);
+  for(const [x,z,w,d] of [[0,-7,14,.2],[0,7,14,.2],[-7,0,.2,14],[7,0,.2,14],[-1.5,-1,.15,3]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,2.5,d),wm);b.position.set(x,1.25,z);scene.add(b);simSolids.push(b)}
   camera.position.set(0,1.5,1.5);
   for(let i=0;i<120&&spots.length<22;i++){const x=rand(-6,6),z=rand(-6,6);addSpot(x,0,z,true)}
   for(const [x,z,w,h] of furn)addSpot(x,h,z,true);
   floorY=0;
   addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();if(e.repeat)return;if(GUNS[gunId].auto){trigger=true;autoT=0}else fire()}if(e.code==='KeyR')doReload();if(e.code==='KeyQ')switchGun()});
   addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')trigger=false});
-  window.dbg={openShop,get save(){return save},addCash,switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp}};
+  window.dbg={ROOM,wallCount,findPath,los,spots,pickBurglarSpot,openShop,get save(){return save},addCash,switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp}};
   beginScan();
 }
 function simMove(dt){
@@ -462,6 +473,114 @@ function simMove(dt){
   if(v.lengthSq())camera.position.addScaledVector(v.normalize(),1.3*dt);
 }
 
+/* ---------- room map: floor, walls, furniture ---------- */
+// A top-down grid of 20 cm cells. Each cell counts "free" evidence (floor seen, you walked there)
+// and "obstacle" evidence (wall or furniture seen between knee and head height).
+const CELL=.2,ROOM=new Map();let hasDepth=false,roomN=0;
+const ci=v=>Math.floor(v/CELL),ckey=(i,j)=>i*100003+j;
+function rcell(i,j,mk){const k=ckey(i,j);let c=ROOM.get(k);if(!c&&mk){c={f:0,o:0,i,j};ROOM.set(k,c)}return c}
+function markC(i,j,kind,w){const c=rcell(i,j,true);c[kind]=Math.min(c[kind]+w,40)}
+const wallC=c=>!!c&&c.o>=3&&c.o>c.f*.5;
+function wallAt(i,j){return wallC(ROOM.get(ckey(i,j)))}
+function nearWall(i,j,r=1){for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(wallAt(i+a,j+b))return true;return false}
+function roomReady(){return ys.length>=20||SIM}
+// one 3D point seen by the camera (depth sensor, hit test or desktop raycast)
+function roomPoint(x,y,z,carve){
+  if(!roomReady())return;
+  const h=y-floorY,i=ci(x),j=ci(z);
+  if(h<.15)markC(i,j,'f',.6);else if(h>.3&&h<1.9){markC(i,j,'o',1);roomN++}else return;
+  if(carve){ // the camera saw through every cell between you and the point, so they are open
+    const i0=ci(head.pos.x),j0=ci(head.pos.z),n=Math.max(Math.abs(i-i0),Math.abs(j-j0));
+    for(let s=1;s<n-1;s++){const a=Math.round(i0+(i-i0)*s/n),b=Math.round(j0+(j-j0)*s/n);markC(a,b,'f',.25)}
+  }
+}
+function roomWalked(){if(!roomReady())return;const i=ci(head.pos.x),j=ci(head.pos.z);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)markC(i+a,j+b,'f',.5)}
+// can you see from a to b without a wall in the way?
+function los(a,b){
+  const i0=ci(a.x),j0=ci(a.z),i1=ci(b.x),j1=ci(b.z),n=Math.max(Math.abs(i1-i0),Math.abs(j1-j0));
+  for(let s=1;s<n;s++){const i=Math.round(i0+(i1-i0)*s/n),j=Math.round(j0+(j1-j0)*s/n);if(wallAt(i,j))return false}
+  return true;
+}
+// A* over the grid; returns world points from a to b around walls and furniture, or null
+function findPath(a,b,maxLen=14){
+  const si=ci(a.x),sj=ci(a.z),ti=ci(b.x),tj=ci(b.z);if(si===ti&&sj===tj)return[b.clone()];
+  const open=[[0,si,sj]],g=new Map([[ckey(si,sj),0]]),from=new Map();let it=0;
+  const H=(i,j)=>Math.hypot(i-ti,j-tj);
+  while(open.length&&it++<5000){
+    let bi=0;for(let q=1;q<open.length;q++)if(open[q][0]<open[bi][0])bi=q;
+    const [,i,j]=open.splice(bi,1)[0],gk=g.get(ckey(i,j));
+    if(Math.abs(i-ti)<=1&&Math.abs(j-tj)<=1){
+      const pts=[b.clone()];let k=ckey(i,j);
+      while(from.has(k)){const [pi,pj]=from.get(k);pts.push(new THREE.Vector3((pi+.5)*CELL,0,(pj+.5)*CELL));k=ckey(pi,pj)}
+      pts.reverse();pts.shift();pts.push(pts.pop());return pts;
+    }
+    if(gk*CELL>maxLen)continue;
+    for(let a2=-1;a2<=1;a2++)for(let b2=-1;b2<=1;b2++){
+      if(!a2&&!b2)continue;const ni=i+a2,nj=j+b2;
+      if(wallAt(ni,nj)||(a2&&b2&&(wallAt(i+a2,j)||wallAt(i,j+b2))))continue;
+      const c=ROOM.get(ckey(ni,nj));
+      const cost=(a2&&b2?1.414:1)*(c&&c.f>=1?1:2.5)+(nearWall(ni,nj)?2:0);
+      const ng=gk+cost,nk=ckey(ni,nj);
+      if(ng<(g.get(nk)??1e9)){g.set(nk,ng);from.set(nk,[i,j]);open.push([ng+H(ni,nj),ni,nj])}
+    }
+  }
+  return null;
+}
+function pathLen(p,a){let l=0,q=a;for(const v of p){l+=flat(q,v);q=v}return l}
+// a hiding spot is usable if it is on open floor, not inside or hugging a wall or couch
+function spotOK(s){return s.pos.y<floorY+.25&&!nearWall(ci(s.pos.x),ci(s.pos.z),1)}
+
+/* depth occluder: an invisible mesh shaped like the real room, so walls hide what is behind them */
+const OW=40,OH=30;let occ=null;const _p=new THREE.Vector3(),_m=new THREE.Matrix4(),_pi=new THREE.Matrix4();
+function initOcc(){
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(OW*OH*3),3).setUsage(THREE.DynamicDrawUsage));
+  geo.setIndex(new THREE.BufferAttribute(new Uint16Array((OW-1)*(OH-1)*6),1).setUsage(THREE.DynamicDrawUsage));
+  occ=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({colorWrite:false,side:THREE.DoubleSide}));occ.renderOrder=-10;occ.frustumCulled=false;occ.visible=false;scene.add(occ);
+}
+let depthN=0;
+function updDepth(frame,view){
+  let di;try{di=frame.getDepthInformation(view)}catch(e){return}if(!di)return;
+  if(!occ)initOcc();
+  _pi.fromArray(view.projectionMatrix).invert();_m.fromArray(view.transform.matrix);
+  const pos=occ.geometry.attributes.position,D=new Float32Array(OW*OH),learn=(depthN++%3===0);
+  for(let y=0;y<OH;y++)for(let x=0;x<OW;x++){
+    const u=(x+.5)/OW,v=(y+.5)/OH,k=y*OW+x;let d=0;try{d=di.getDepthInMeters(u,v)}catch(e){}
+    D[k]=d;if(!(d>.1&&d<8))continue;
+    _p.set(u*2-1,1-v*2,.5).applyMatrix4(_pi);
+    const dd=d*1.04+.04;_p.multiplyScalar(-dd/_p.z).applyMatrix4(_m);pos.setXYZ(k,_p.x,_p.y,_p.z);
+    if(learn&&x%2===0&&y%2===0&&d<6){_p.set(u*2-1,1-v*2,.5).applyMatrix4(_pi);_p.multiplyScalar(-d/_p.z).applyMatrix4(_m);roomPoint(_p.x,_p.y,_p.z,true)}
+  }
+  const idx=occ.geometry.index;let n=0;
+  const ok=(a,b,c)=>{const lo=Math.min(D[a],D[b],D[c]),hi=Math.max(D[a],D[b],D[c]);return lo>.1&&hi<8&&hi/lo<1.2};
+  for(let y=0;y<OH-1;y++)for(let x=0;x<OW-1;x++){
+    const a=y*OW+x,b=a+1,c=a+OW,d=c+1;
+    if(ok(a,b,c)){idx.array[n++]=a;idx.array[n++]=c;idx.array[n++]=b}
+    if(ok(b,c,d)){idx.array[n++]=b;idx.array[n++]=c;idx.array[n++]=d}
+  }
+  occ.geometry.setDrawRange(0,n);pos.needsUpdate=true;idx.needsUpdate=true;occ.visible=true;
+}
+
+/* desktop demo stand-in for the depth sensor: raycast the fake room */
+const simSolids=[],_rc=new THREE.Raycaster();let simN=0;
+function simDepth(){
+  if(simN++%3)return;
+  for(let y=0;y<14;y++)for(let x=0;x<20;x++){
+    _rc.setFromCamera({x:(x+.5)/10-1,y:1-(y+.5)/7},camera);_rc.far=6;
+    const h=_rc.intersectObjects(simSolids,false)[0];if(h)roomPoint(h.point.x,h.point.y,h.point.z,true);
+  }
+}
+
+/* scan view: red dots where it found walls and furniture */
+let wallViz=null,wallVizT=0;
+function drawWalls(dt,show){
+  if(!wallViz){wallViz=new THREE.InstancedMesh(new THREE.BoxGeometry(CELL*.7,.04,CELL*.7),new THREE.MeshBasicMaterial({color:0xff2a1f,transparent:true,opacity:.55,depthTest:false}),4000);wallViz.frustumCulled=false;wallViz.renderOrder=5;scene.add(wallViz)}
+  wallViz.visible=show;if(!show)return;
+  if((wallVizT-=dt)>0)return;wallVizT=.4;
+  let n=0;for(const c of ROOM.values()){if(n>=4000)break;if(!wallC(c))continue;_m.makeTranslation((c.i+.5)*CELL,floorY+.03,(c.j+.5)*CELL);wallViz.setMatrixAt(n++,_m)}
+  wallViz.count=n;wallViz.instanceMatrix.needsUpdate=true;
+}
+function wallCount(){let n=0;for(const c of ROOM.values())if(wallC(c))n++;return n}
+
 /* ---------- scanning ---------- */
 const tq=new THREE.Quaternion(),up=new THREE.Vector3();
 function collect(frame){
@@ -471,8 +590,10 @@ function collect(frame){
     const pose=r[0].getPose(ref);if(!pose)continue;
     const p=pose.transform.position,o=pose.transform.orientation;tq.set(o.x,o.y,o.z,o.w);
     if(i===0){scanRet.visible=true;scanRet.position.set(p.x,p.y+.004,p.z);scanRet.quaternion.copy(tq)}
-    up.set(0,1,0).applyQuaternion(tq);if(up.y<.85)continue;
-    addSample(p.x,p.y,p.z);
+    up.set(0,1,0).applyQuaternion(tq);
+    if(Math.abs(up.y)<.3){roomPoint(p.x,clamp(p.y,floorY+.4,floorY+1.8),p.z,false);roomPoint(p.x,clamp(p.y,floorY+.4,floorY+1.8),p.z,false);continue}
+    if(up.y<.85)continue;
+    addSample(p.x,p.y,p.z);roomPoint(p.x,p.y,p.z,false);
   }
 }
 function addSample(x,y,z){
@@ -491,7 +612,7 @@ function addSpot(x,y,z,quiet){
 }
 function beginScan(){
   phase='scan';clearEnemies();
-  if(!SIM){for(const s of spots)scene.remove(s.m);spots.length=0;ys=[]}
+  if(!SIM){for(const s of spots)scene.remove(s.m);spots.length=0;ys=[];ROOM.clear()}
   for(const s of spots)s.m.visible=true;
   $('cnt').textContent=spots.length;
   show('scan');$('hud').classList.add('hide');gunEl.classList.add('hide');$('top').classList.add('hide');$('over').classList.add('hide');
@@ -519,9 +640,20 @@ function pickSpot(min,max,behind,filter){
   return best;
 }
 const isFloor=s=>s.pos.y<floorY+.25,isRaised=s=>!isFloor(s);
+// burglars: a real floor spot 1.8-5.5 m away that he can walk to you from; prefer around a corner or behind you
+function pickBurglarSpot(min=1.8,max=5.5){
+  let best=null,bs=-1e9;
+  for(const s of spots){
+    if(s.busy||!spotOK(s))continue;const d=flat(s.pos,head.pos);if(d<min||d>max)continue;
+    const p=findPath(s.pos,head.pos,12);if(!p||pathLen(p,s.pos)>10)continue;
+    const sc=(los(head.pos,s.pos)?0:3)+(angleTo(s.pos)>1.3?2:0)-Math.abs(d-3.5)*.5+Math.random()*1.5;
+    if(sc>bs){bs=sc;best=s}
+  }
+  return best||pickSpot(min,6,true,s=>isFloor(s)&&spotOK(s))||pickSpot(min,6,true,isFloor);
+}
 function spawnEnemy(){
   let kind=T.length?'burglar':Math.random()<.25+wave*.06?'crawler':'shade';
-  let s=pickSpot(1.8,99,true,kind==='crawler'?isRaised:isFloor)||pickSpot(1.8,99,true)||pickSpot(0,99,true);
+  let s=kind==='burglar'?(pickBurglarSpot()||pickSpot(0,8,true,isFloor)):(pickSpot(1.8,8,true,kind==='crawler'?isRaised:isFloor)||pickSpot(1.8,8,true)||pickSpot(0,99,true));
   if(!s)return false;
   if(kind==='shade'&&isRaised(s)&&Math.random()<.7)kind='crawler';
   const e=kind==='burglar'?makeBurglar():kind==='shade'?makeShade():makeCrawler();
@@ -598,7 +730,7 @@ function updFx(dt){
 function scare(){
   const r=Math.random(),s=pick(spots);if(!s)return;
   if(r<.35){
-    const vis=spots.filter(p=>{const d=flat(p.pos,head.pos);return d>2.5&&d<6&&angleTo(p.pos)<.45&&!p.busy});
+    const vis=spots.filter(p=>{const d=flat(p.pos,head.pos);return d>2.5&&d<6&&angleTo(p.pos)<.45&&!p.busy&&spotOK(p)&&los(head.pos,p.pos)});
     if(T.length&&!ghost.A){scene.remove(ghost.g);ghost=makeBurglar();ghost.g.visible=false;scene.add(ghost.g);playAnim(ghost,'walk',0)}
     if(vis.length&&ghost){const p=pick(vis);ghost.g.position.set(p.pos.x,floorY,p.pos.z);ghost.g.visible=true;ghostT=ghost.A?.5:.35;sfxCreak(p.pos);return}
   }
@@ -660,8 +792,9 @@ function swayGun(dt){
 /* ---------- loop ---------- */
 function loop(time,frame){
   const dt=Math.min(clock.getDelta(),.1);
-  if(frame){const vp=frame.getViewerPose(ref);if(vp){const p=vp.transform.position,o=vp.transform.orientation;head.pos.set(p.x,p.y,p.z);head.quat.set(o.x,o.y,o.z,o.w)}if(phase==='scan')collect(frame)}
-  else if(SIM){simMove(dt);head.pos.copy(camera.position);head.quat.copy(camera.quaternion)}
+  if(frame){const vp=frame.getViewerPose(ref);if(vp){const p=vp.transform.position,o=vp.transform.orientation;head.pos.set(p.x,p.y,p.z);head.quat.set(o.x,o.y,o.z,o.w);if(hasDepth&&vp.views[0])updDepth(frame,vp.views[0])}if(phase==='scan')collect(frame);roomWalked()}
+  else if(SIM){simMove(dt);head.pos.copy(camera.position);head.quat.copy(camera.quaternion);simDepth();roomWalked()}
+  drawWalls(dt,phase==='scan'||MAPDBG);if(phase==='scan'){const wc=$('wcnt');if(wc)wc.textContent=wallCount()}
   head.fwd.set(0,0,-1).applyQuaternion(head.quat);
   if(!haveHead){lastHead.copy(head.pos);haveHead=true}
   const v=Math.hypot(head.pos.x-lastHead.x,head.pos.z-lastHead.z)/Math.max(dt,1e-3);lastHead.copy(head.pos);
