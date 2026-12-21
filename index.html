@@ -92,6 +92,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hunt:not(.ready){background:rgba(255,255,255,.14)}
 #coach{position:absolute;left:5cqw;right:5cqw;top:calc(env(safe-area-inset-top) + 46cqw);background:rgba(10,11,13,.82);border-left:1.2cqw solid #ffcf4d;border-radius:3cqw;padding:3cqw 4cqw;font:600 4cqw/1.35 Barlow,sans-serif;color:#fff;opacity:0;transition:opacity .35s;pointer-events:none;text-align:left}
 #coach b{display:block;font:800 2.9cqw/1 Barlow,sans-serif;letter-spacing:.16em;color:#ffcf4d;margin-bottom:1.4cqw}
+#wave.low{color:var(--red)}
 #hitm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin-top:-15cqw;font:900 6cqw/1 "Big Shoulders Display",sans-serif;color:var(--red);text-shadow:0 1px 3px #000;opacity:0;transition:opacity .2s;pointer-events:none}
 .rb{position:absolute;border-radius:50%;border:.8cqw solid rgba(255,255,255,.85);color:#fff;font:800 4.4cqw/1 "Big Shoulders Display",sans-serif;letter-spacing:.05em;display:flex;align-items:center;justify-content:center;padding:0}
 .rb:active{transform:scale(.93)}
@@ -197,7 +198,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
       <li>Android phone with Chrome and Google Play Services for AR. Headphones, lights dimmed, sound on.</li>
       <li>Scan first: walk slowly through every room and sweep the camera over floors, walls and doorways. The more corners it finds, the better they hide.</li>
       <li>Tap FIRE, or hold it on a full-auto gun. Swipe down anywhere to reload. Headshots count double.</li>
-      <li>Versus: one phone creates a game, the other joins with the code or the invite link. Stand together, hold the phones together, both tap SYNC, split up. First to 5 takedowns.</li>
+      <li>Versus: one phone creates a game, the other joins with the code or the invite link. Stand together, hold the phones together, both tap SYNC, split up. Three minutes, most points wins.</li>
       <li>Clear the floor first and keep your eyes up when you walk.</li>
     </ul>
   </details>
@@ -223,7 +224,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 </div></div>
 <div id="vs" hidden><div class="in">
   <header><h2>VERSUS</h2><button id="vsClose" type="button">Back</button></header>
-  <p>Hunt a friend in your own place. You each open Crib Shooter on your own phone. One of you creates a game, the other joins with the code or the invite link. Then you stand together, hold the phones together and tap SYNC, split up, and hunt. First to 5 takedowns wins.</p>
+  <p>Hunt a friend in your own place. You each open Crib Shooter on your own phone. One of you creates a game, the other joins with the code or the invite link. Then you stand together, hold the phones together and tap SYNC, split up, and hunt. Three minutes, most points wins: 10 a hit, 25 a headshot, 50 every time you empty their hearts. Nobody waits: you are straight back with a short shield.</p>
   <p class="note" id="vsMe" style="margin:0 0 10px"></p>
   <div id="vsHome">
     <button class="big" id="vsCreate" type="button">CREATE A GAME</button>
@@ -1018,7 +1019,7 @@ function nextWave(){wave++;toSpawn=Math.min(1+wave,8);maxAlive=Math.min(1+Math.f
 function drawHud(){
   const hpEl=$('hp'),N=VS?VSC.hp:3;if(hpEl.children.length!==N)hpEl.innerHTML='<i></i>'.repeat(N);
   [...hpEl.children].forEach((h,i)=>h.classList.toggle('off',i>=hp));
-  $('wave').classList.toggle('hide',VS);$('score').classList.toggle('hide',VS);$('vsTop').classList.toggle('hide',!VS);
+  $('wave').classList.toggle('hide',VS&&!vsStarted);$('score').classList.toggle('hide',VS);$('vsTop').classList.toggle('hide',!VS);if(VS)$('wave').textContent=fmtT(vsLeft);
   if(VS){$('myK').textContent=me.kills;$('foeK').textContent=foe.kills;$('foeNm').textContent=foe.name}else $('score').textContent=score;
   $('mag').textContent=mag;$('res').textContent=res;$('rel').classList.toggle('need',mag===0&&!reloading);const own=Object.keys(GUNS).filter(owns),o=own[(own.indexOf(gunId)+1)%own.length]||'pistol';$('wpnName').textContent=GUNS[o].name}
 function angleTo(v){const d=new THREE.Vector3(v.x-head.pos.x,0,v.z-head.pos.z).normalize(),f=new THREE.Vector3(head.fwd.x,0,head.fwd.z).normalize();return Math.acos(clamp(d.dot(f),-1,1))}
@@ -1252,13 +1253,17 @@ function updFx2d(dt){
 // host's coordinate frame. The guest learns how its own frame sits in the host's when both players hold
 // their phones together and tap SYNC: same spot, same heading, so the difference between the two poses is the offset.
 const VSQ=new URLSearchParams(location.search).get('vs'); // desktop: ?sim&vs=CODE[&host][&frame=1]
-const VSC={hp:4,toWin:5,downSecs:6,countdown:15,recount:5};
+// a timed points match, nobody ever stands around dead: hits score, emptying their hearts is a TAG for a bonus and
+// they come straight back with a short shield. Most points when the clock runs out wins.
+const VSC={hp:4,secs:180,hit:10,head:25,tag:50,shield:2.5,countdown:15,recount:5};
+let vsLeft=0,vsTick=0,vsBeep=0;
+const fmtT=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 const NAMES=['VIPER','GHOST','HAWK','WOLF','RAVEN','COBRA','FOX','LYNX','JACKAL','MANTIS'];
 if(!save.name){save.name=pick(NAMES);persist()}
 let VS=false,room=null,net=null,isHost=false,peerId=null,vsCode='',synced=false,vsStarted=false,vsCount=0,netT=0,aimDepth=0,lostT=0,vsHintT=0,sampS=null;
 const LOST_SECS=45;
-const me={name:save.name,kills:0,down:0,inv:0,rematch:false,hits:0};
-const foe={pos:new THREE.Vector3(),tgt:new THREE.Vector3(),fwd:new THREE.Vector3(0,0,-1),hp:VSC.hp,kills:0,down:false,name:'FRIEND',gun:'pistol',lastT:0,speed:0,stepT:0,rematch:false,g:null,hit:[],seen:false,rep:new THREE.Vector3(),corr:new THREE.Vector3(),safeT:0,lvl:1,simE:null};
+const me={name:save.name,kills:0,down:0,inv:0,rematch:false,hits:0,tags:0,tagged:0}; // kills = points; tags = times they dropped me; tagged = times I dropped them
+const foe={pos:new THREE.Vector3(),tgt:new THREE.Vector3(),fwd:new THREE.Vector3(0,0,-1),hp:VSC.hp,kills:0,down:false,name:'FRIEND',gun:'pistol',lastT:0,speed:0,stepT:0,rematch:false,g:null,hit:[],seen:false,rep:new THREE.Vector3(),corr:new THREE.Vector3(),safeT:0,lvl:1,simE:null,tags:-1};
 const align={yaw:0,tx:0,ty:0,tz:0,ok:false};
 let mySync=null,foeSync=null;
 function rotY(x,z,a){const c=Math.cos(a),s=Math.sin(a);return[x*c+z*s,-x*s+z*c]}
@@ -1302,7 +1307,7 @@ async function vsConnect(code,host){
 function sayLost(){say(`Lost ${foe.name}. Waiting ${Math.ceil(lostT)} s for them to rejoin with code ${vsCode}…`,0)}
 function vsLeave(){clearTimeout(vsHintT);if(room){try{(room.leave||room.destroy||(()=>{})).call(room)}catch(e){}}room=null;net=null;peerId=null;VS=false;synced=false;align.ok=false;foe.seen=false;lostT=0}
 // yours = their score as we count it, so a player who dropped out and rejoined gets it back
-function myState(){return{name:me.name,hp,kills:me.kills,down:me.down>0,gun:gunId,yours:foe.kills,started:vsStarted,lvl:levelOf(stats.xp).L}}
+function myState(){return{name:me.name,hp,kills:me.kills,down:me.down>0,gun:gunId,yours:foe.kills,started:vsStarted,lvl:levelOf(stats.xp).L,tags:me.tags}}
 function sendState(){if(net&&peerId)net.state(myState())}
 function sendPose(){toW(head.pos,_w);dirToW(head.fwd,_q);net.pose([r3(_w.x),r3(_w.y),r3(_w.z),r3(_q.x),r3(_q.y),r3(_q.z)])}
 function onPose(d){
@@ -1318,12 +1323,10 @@ function onState(d){
   if(ov.hidden&&peerId)vsStat(`${foe.name} is in · ${badge(foe.lvl)}`,true);
   const k=d.kills|0;if(k>foe.kills){foe.kills=k;drawHud()} // scores only climb inside a match; a rematch resets both locally
   if(d.started&&!vsStarted&&(d.yours|0)>=0&&(d.yours|0)>me.kills){me.kills=d.yours|0;vsStarted=true;drawHud()} // we rejoined a running match
-  if(!d.down&&foe.down)foe.safeT=3; // they just got up: invulnerable for 3 s, so hits on them do not count
-  if(d.down&&!foe.down){ // they just went down: that was our takedown
-    foe.down=true;
-    if(phase==='hunt'){me.kills++;addCash(25);runCash+=25;addXp(25);pop('TAKEDOWN','#ffcf4d');const left=VSC.toWin-me.kills;say(left>0?`${foe.name} is down. ${left} more.`:`${foe.name} is down.`,2.5);vib([30,20,60]);sfxDie(foe.pos);drawHud();sendState();if(me.kills>=VSC.toWin)vsEnd(true)}
-  }else if(!d.down&&foe.down){foe.down=false;if(phase==='hunt')say(`${foe.name} is back.`,1.5)}
-  if(foe.kills>=VSC.toWin&&phase==='hunt')vsEnd(false);
+  const tg=d.tags|0;
+  if(foe.tags<0)foe.tags=tg; // first word from them this match (or after a rejoin): nothing to award yet
+  else if(tg>foe.tags){foe.tags=tg;foe.safeT=VSC.shield; // their hearts just ran out: our tag
+    if(phase==='hunt'){me.kills+=VSC.tag;me.tagged++;addCash(25);runCash+=25;addXp(25);pop('TAG +'+VSC.tag,'#ffcf4d');say(pick([`${foe.name} is down. They're back in ${VSC.shield} s.`,`Dropped ${foe.name}! Move before they find you.`]),2.5);vib([30,20,60]);sfxDie(foe.pos);drawHud();sendState()}}
   updFoeTag();drawHud();
 }
 function onShot(d){
@@ -1334,11 +1337,12 @@ function onHit(d){
   if(phase!=='hunt'||me.down>0||me.inv>0||!d)return;
   hp-=d.dmg?clamp(d.dmg|0,1,3):(d.head?2:1);drawHud();sfxHurt();vib(d.head?[150,60,250]:[120,60,220]);
   const h=$('hurt');h.style.transition='none';h.style.opacity=1;requestAnimationFrame(()=>{h.style.transition='opacity .7s';h.style.opacity=0});
-  if(hp<=0)meDown();else{say(d.head?'Headshot! Move!':`${foe.name} hit you. Take cover!`,1.5);sendState()}
+  if(hp<=0)meTagged();else{say(d.head?'Headshot! Move!':`${foe.name} hit you. Take cover!`,1.5);sendState()}
 }
-function meDown(){
-  hp=0;me.down=VSC.downSecs;trigger=false;drawHud();sendState();
-  $('downN').textContent=`${foe.name} took you out`;$('downT').textContent='';$('down').style.opacity=1;msgEl.style.opacity=0;
+function meTagged(){ // hearts empty: they scored a tag; you are back at once with a short shield, so keep moving
+  me.tags++;hp=VSC.hp;me.inv=VSC.shield;drawHud();sendState();
+  banner('TAGGED',`${foe.name} got you · shield ${VSC.shield} s, move!`,1.8);vib([80,40,80,40,160]);
+  if(ac){const t=ac.currentTime;metal(t,600,.4,.06);metal(t+.1,420,.6,.08)}
 }
 function onCtrl(d,id){
   if(!d)return;
@@ -1346,6 +1350,8 @@ function onCtrl(d,id){
   if(id!==peerId)return;
   if(d.cmd==='resync'&&VS&&!ov.hidden&&phase!=='vsync')beginVsSync(false);
   if(d.cmd==='rematch'){foe.rematch=true;if(phase==='over'){if(me.rematch)startCount(VSC.recount,false,true);else say(`${foe.name} wants a rematch.`,4)}}
+  if(d.cmd==='time'&&!isHost&&phase==='hunt'){const l=+d.left;if(isFinite(l))vsLeft=l}
+  if(d.cmd==='over'&&phase==='hunt')vsEnd(vsResult());
 }
 /* sync: both tap with the phones held together */
 function beginVsSync(first){
@@ -1384,25 +1390,26 @@ function finishSync(){
 function startCount(secs,fromSync,reset){
   phase='vscount';vsCount=secs;trigger=false;
   show(null);$('hud').classList.add('hide');gunEl.classList.add('hide');$('top').classList.remove('hide');$('resync').classList.add('hide');$('down').style.opacity=0;
-  if(reset){hp=VSC.hp;me.kills=foe.kills=0;me.down=0;me.inv=0;me.hits=0;runCash=0;resetRun();refreshWpn();resetAmmo();reloading=false;foe.down=false;me.rematch=foe.rematch=false;$('rematch').textContent='Rematch';sendState()}
+  if(reset){hp=VSC.hp;me.kills=foe.kills=0;me.down=0;me.inv=0;me.hits=0;me.tags=0;me.tagged=0;foe.tags=-1;vsLeft=VSC.secs;runCash=0;resetRun();refreshWpn();resetAmmo();reloading=false;foe.down=false;me.rematch=foe.rematch=false;$('rematch').textContent='Rematch';sendState()}
   drawHud();say(fromSync?'Synced. Split up and hide!':'Rematch. Get ready!',4);sfxBlip();vib([20,40,20]);
 }
 function vsBegin(){
-  phase='hunt';vsStarted=true;me.inv=2;foe.safeT=2;dread=0;
+  phase='hunt';vsStarted=true;me.inv=2;foe.safeT=2;dread=0;if(!(vsLeft>0))vsLeft=VSC.secs;vsTick=0;vsBeep=0;$('wave').classList.remove('low');
   show(null);$('hud').classList.remove('hide');gunEl.classList.remove('hide');$('top').classList.remove('hide');$('resync').classList.remove('hide');$('count').style.opacity=0;
   if(!foe.g)makeFoe();
   if(drone)drone.gain.setTargetAtTime(1,ac.currentTime,2);
-  say(`Hunt ${foe.name}. First to ${VSC.toWin} wins.`,4);drawHud();
+  say(`Hunt ${foe.name}. ${Math.round(VSC.secs/60)} minutes, most points wins.`,4);drawHud();
 }
+const vsResult=()=>me.kills>foe.kills?true:me.kills<foe.kills?false:'draw';
 function vsEnd(win){
-  phase='over';trigger=false;me.down=0;$('down').style.opacity=0;$('count').style.opacity=0;
-  $('overH').textContent=win===null?'Game over':win?'You win':'You lose';
-  if(win===true){stats.wins++;addXp(150);track('vsWin',1)}else if(win===false){stats.losses++;addXp(40)}persist();
-  $('stats').innerHTML=win===null?`<p class="sub">${foe.name} disconnected.</p>`:`<p class="sub">${win?pick(['Clean sweep of your own place.',`${foe.name} never stood a chance.`]):pick([`${foe.name} knows the house too well. Rematch?`,'Next one is yours.'])} ${foe.name} is ${badge(foe.lvl||1)}; you are ${badge(levelOf(stats.xp).L)}.</p>`+summaryHtml([[me.kills,'TAKEDOWNS'],[foe.kills,'THEIRS'],[me.hits,'HITS'],['L'+(foe.lvl||1),foe.name.slice(0,10)]]);
+  phase='over';trigger=false;me.down=0;$('down').style.opacity=0;$('count').style.opacity=0;$('wave').classList.remove('low');
+  $('overH').textContent=win===null?'Game over':win==='draw'?'Draw':win?'You win':'You lose';
+  if(win===true){stats.wins++;addXp(150);track('vsWin',1)}else if(win===false){stats.losses++;addXp(40)}else if(win==='draw')addXp(80);persist();
+  $('stats').innerHTML=win===null?`<p class="sub">${foe.name} disconnected.</p>`:`<p class="sub">${win==='draw'?'Dead even. One more?':win?pick(['Clean sweep of your own place.',`${foe.name} never stood a chance.`]):pick([`${foe.name} knows the house too well. Rematch?`,'Next one is yours.'])} ${foe.name} is ${badge(foe.lvl||1)}; you are ${badge(levelOf(stats.xp).L)}.</p>`+summaryHtml([[me.kills,'POINTS'],[foe.kills,'THEIRS'],[me.hits,'HITS'],[me.tagged,'TAGS']]);
   $('again').classList.add('hide');$('rescan').classList.add('hide');$('rematch').classList.toggle('hide',win===null);
   show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');$('resync').classList.add('hide');animateSummary();
   if(drone)drone.gain.setTargetAtTime(0,ac.currentTime,1);
-  if(win){if(ac){const t=ac.currentTime;metal(t,1400,.5,.04);metal(t+.12,2600,.4,.03);metal(t+.3,900,.7,.05)}vib([40,40,40,40,120])}
+  if(win===true){if(ac){const t=ac.currentTime;metal(t,1400,.5,.04);metal(t+.12,2600,.4,.03);metal(t+.3,900,.7,.05)}vib([40,40,40,40,120])}
 }
 /* the friend, as the game sees them: a faint outline where their phone says they are. The real person is in the camera view. */
 function makeFoe(){
@@ -1557,7 +1564,7 @@ function foeHitTest(ray){
 }
 function vsFire(ray,G){
   const h=foeHitTest(ray);
-  if(h&&!foe.down&&!(foe.safeT>0)){net.hit({head:h.head,dmg:h.head?G.hdmg:G.dmg});me.hits++;addCash(5);runCash+=5;addXp(5);track('vsHits',1);sfxHit();const hm=$('hitm');hm.textContent=h.head?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);puff(ray.at(h.t,new THREE.Vector3()))}
+  if(h&&!foe.down&&!(foe.safeT>0)){net.hit({head:h.head,dmg:h.head?G.hdmg:G.dmg});me.hits++;const pts=h.head?VSC.head:VSC.hit;me.kills+=pts;pop('+'+pts,h.head?'#ffcf4d':'#fff');addCash(5);runCash+=5;addXp(5);track('vsHits',1);sfxHit();drawHud();sendState();const hm=$('hitm');hm.textContent=h.head?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);puff(ray.at(h.t,new THREE.Vector3()))}
   if(net&&peerId){toW(head.pos,_w);net.shot([r3(_w.x),r3(_w.y),r3(_w.z),G.sfx])}
 }
 function updVersus(dt){
@@ -1570,9 +1577,13 @@ function updVsLoop(dt){
   updFoe(dt);updSyncSample(dt);
   if(phase==='vswait'){const before=Math.ceil(lostT);lostT-=dt;if(lostT<=0){lostT=0;vsEnd(null)}else if(Math.ceil(lostT)!==before)sayLost()}
   if(phase==='vscount'){vsCount-=dt;const c=$('count');c.textContent=Math.ceil(Math.max(0,vsCount));c.style.opacity=1;if(vsCount<=0)vsBegin()}
-  if(me.down>0){me.down-=dt;$('downT').textContent=`Back in ${Math.ceil(me.down)}… move somewhere new`;
-    if(me.down<=0){me.down=0;hp=VSC.hp;me.inv=3;$('down').style.opacity=0;drawHud();sendState();say('Go!',1.5)}}
-  else if(me.inv>0)me.inv-=dt;
+  if(me.inv>0)me.inv-=dt;
+  if(phase==='hunt'&&vsStarted){ // the clock: the host's word is final, the guest keeps its own and takes the host's every 2 s
+    vsLeft-=dt;const w=$('wave');w.textContent=fmtT(vsLeft);
+    if(vsLeft<=10&&vsLeft>0){w.classList.add('low');const c=Math.ceil(vsLeft);if(c!==vsBeep){vsBeep=c;sfxBlip()}}
+    if(isHost&&net&&peerId&&(vsTick+=dt)>=2){vsTick=0;net.ctrl({cmd:'time',left:r3(vsLeft)})}
+    if(vsLeft<=0){if(isHost){if(net&&peerId)net.ctrl({cmd:'over'});vsEnd(vsResult())}else if(vsLeft<-3)vsEnd(vsResult())}
+  }
 }
 
 /* ---------- loop ---------- */
