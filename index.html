@@ -29,6 +29,22 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #row>button{flex:1}
 #vsBtn{width:100%;min-height:54px;margin-top:10px;border:1px solid rgba(255,42,31,.7);border-radius:14px;background:rgba(255,42,31,.16);color:#fff;font:800 22px/1 "Big Shoulders Display",sans-serif;letter-spacing:.05em}
 #vsBtn small{display:block;font:600 10px/1 Barlow,sans-serif;letter-spacing:.1em;color:#ffb3ad;margin-top:5px}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffcf4d,#ff8a1f);border-radius:99px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.bar i.ok{background:linear-gradient(90deg,#7fd17f,#3fbf6f)}
+#rank{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+#rank .rt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+#rank b{font:800 22px/1 "Big Shoulders Display",sans-serif;letter-spacing:.03em}
+#rank b span{color:#ffcf4d;margin-left:8px}
+#rank small{font:700 11px/1 Barlow,sans-serif;letter-spacing:.1em;color:var(--mute)}
+#rank .st{color:#ff8a1f}
+#rank .rx{display:flex;justify-content:space-between;margin-top:6px}
+#missions{margin:14px 0 0}
+#missions h3{margin:0 0 6px;font:700 11px/1 Barlow,sans-serif;letter-spacing:.14em;color:var(--mute)}
+.ms{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px}
+.ms .mr{color:#ffcf4d;font:800 16px/1 "Big Shoulders Display",sans-serif}
+.ms .bar{grid-column:1/-1;margin-top:6px;height:6px}
+.ms.done{opacity:.55}.ms.done .mr{color:#7fd17f}
 #best{display:flex;gap:18px;margin:0 0 14px;font:700 11px/1 Barlow,sans-serif;letter-spacing:.12em;color:var(--mute)}
 #best b{display:block;font:800 26px/1 "Big Shoulders Display",sans-serif;letter-spacing:.02em;color:var(--ink);margin-bottom:4px}
 #status{margin:12px 0 0;font-size:14px;color:var(--mute);min-height:1.5em}
@@ -53,6 +69,23 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #top{position:absolute;top:calc(env(safe-area-inset-top) + 4cqw);left:5cqw;right:5cqw;display:flex;justify-content:space-between;align-items:center;font:800 5.6cqw/1 "Big Shoulders Display",sans-serif;text-shadow:0 1px 3px #000}
 #hp{display:flex;gap:2cqw}#hp i{width:4.2cqw;height:4.2cqw;background:var(--red);transform:rotate(45deg);border-radius:.6cqw}#hp i.off{background:rgba(255,255,255,.18)}
 #msg{position:absolute;top:calc(env(safe-area-inset-top) + 24cqw);left:6cqw;right:6cqw;text-align:center;font:600 4.4cqw/1.3 Barlow,sans-serif;color:#efe8dd;text-shadow:0 1px 4px #000;transition:opacity .4s}
+#combo{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 34cqw);transform:translate(-50%,0) scale(1);font:900 9cqw/1 "Big Shoulders Display",sans-serif;color:#ffcf4d;text-shadow:0 2px 8px #000;opacity:0;pointer-events:none;transition:opacity .3s,transform .12s}
+#combo.pop{transform:translate(-50%,0) scale(1.25)}
+#banner{position:absolute;left:6cqw;right:6cqw;top:28%;text-align:center;pointer-events:none;opacity:0;transform:scale(.85);transition:opacity .25s,transform .25s}
+#banner.show{opacity:1;transform:scale(1)}
+#banner b{display:block;font:900 15cqw/1 "Big Shoulders Display",sans-serif;color:#ffcf4d;text-shadow:0 2px 14px #000,0 0 40px rgba(255,170,40,.5);letter-spacing:.02em}
+#banner span{display:block;font:600 4.6cqw/1.3 Barlow,sans-serif;color:#fff;text-shadow:0 1px 4px #000;margin-top:2cqw}
+.panel .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2cqw;margin:3cqw 0}
+.panel .grid div{font:700 2.6cqw/1 Barlow,sans-serif;letter-spacing:.1em;color:var(--mute)}
+.panel .grid b{display:block;font:900 9cqw/1 "Big Shoulders Display",sans-serif;color:#fff;margin-bottom:1.5cqw}
+.panel .xp{text-align:left;margin:3cqw 0 1cqw}
+.panel .xl{display:flex;justify-content:space-between;font:700 3.2cqw/1 Barlow,sans-serif;letter-spacing:.08em;color:var(--mute);margin-bottom:2cqw}
+.panel .xl b{color:#ffcf4d}
+.panel .bar{height:2.2cqw}.panel .bar i{transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.panel .mdone{font-size:3.4cqw;color:#7fd17f;margin:2cqw 0 0}
+.panel .sub{color:var(--mute);font-size:3.6cqw;margin:0 0 2cqw}
+#scanTxt{color:#ffcf4d;font-weight:600}
+#hunt:not(.ready){background:rgba(255,255,255,.14)}
 #hitm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin-top:-15cqw;font:900 6cqw/1 "Big Shoulders Display",sans-serif;color:var(--red);text-shadow:0 1px 3px #000;opacity:0;transition:opacity .2s;pointer-events:none}
 .rb{position:absolute;border-radius:50%;border:.8cqw solid rgba(255,255,255,.85);color:#fff;font:800 4.4cqw/1 "Big Shoulders Display",sans-serif;letter-spacing:.05em;display:flex;align-items:center;justify-content:center;padding:0}
 .rb:active{transform:scale(.93)}
@@ -142,14 +175,16 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 <body>
 <section id="home"><div class="in">
   <h1>CRIB<br><b>SHOOTER</b></h1>
-  <p>Your apartment is the level. Burglars hide round your real corners, or a friend hunts you with their own phone. Aim by moving the phone; the red sight is where every shot lands.</p>
-  <div id="best" class="hide"><span><b id="bWave">0</b>BEST WAVE</span><span><b id="bKills">0</b>DROPPED</span><span id="bVsWrap" class="hide"><b id="bVs">0–0</b>VERSUS W–L</span></div>
+  <p>Your crib. Their mistake. Burglars hide round your real corners, or a friend hunts you with their own phone. Aim by moving the phone; the red sight is where every shot lands.</p>
+  <div id="rank"><div class="rt"><b>LEVEL <span id="rkLvl">1</span><span id="rkName">ROOKIE</span></b><small id="rkStreak"></small></div><div class="bar"><i id="rkBar"></i></div><div class="rx"><small id="rkXp">0 / 100 XP</small><small id="rkNext">NEXT: NIGHT OWL</small></div></div>
   <button id="play" type="button" disabled>Checking your phone…</button>
   <button id="vsBtn" type="button">VERSUS<small>1 V 1 WITH A FRIEND, SAME HOUSE</small></button>
   <div id="row">
     <button id="shopBtn" type="button">GUN SHOP <span class="cash" id="homeCash">$0</span></button>
     <button id="setBtn" type="button">SETTINGS</button>
   </div>
+  <div id="missions"><h3>TODAY'S MISSIONS</h3><div id="msList"></div></div>
+  <div id="best" class="hide"><span><b id="bWave">0</b>BEST WAVE</span><span><b id="bKills">0</b>DROPPED</span><span id="bVsWrap" class="hide"><b id="bVs">0–0</b>VERSUS W–L</span></div>
   <div id="status"></div>
   <details><summary>How to play</summary>
     <ul>
@@ -206,6 +241,8 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="hurt"></div>
   <div id="top" class="hide"><div id="hp"><i></i><i></i><i></i></div><span id="wave">Wave 1</span><span id="score">0</span><span id="vsTop" class="hide"><small>YOU</small><b id="myK">0</b>–<span id="foeK">0</span><small id="foeNm">THEM</small></span></div>
   <div id="msg"></div>
+  <div id="combo"></div>
+  <div id="banner"><b id="banH"></b><span id="banS"></span></div>
   <div id="hitm">HIT</div>
   <div id="count"></div>
   <div id="down"><b>TAKEN OUT</b><span id="downN"></span><span id="downT"></span></div>
@@ -218,10 +255,10 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
     <div id="ammo"><span id="mag">17</span><small id="res">51</small></div>
   </div>
   <div id="scan" class="panel ui hide">
-    <h2>Scan your place</h2>
-    <p>Walk slowly through every room. Sweep the camera over floors and along the walls and doorways. Red dots show the walls and furniture it found.</p>
-    <div class="n"><span id="area">0</span> m²</div>
-    <p>of floor mapped, <span id="wcnt">0</span> wall points. Walk every room and doorway; the bad guys hide around the corners it finds.</p>
+    <h2>Show me your place</h2>
+    <p>Take a slow walk through the rooms and sweep the camera over the floor, the walls and the doorways. Every corner it finds is a place for them to hide.</p>
+    <div class="bar"><i id="scanBar"></i></div>
+    <p style="margin-top:3cqw"><span id="scanTxt">Looking for the floor…</span><br><span style="font-size:3.2cqw"><span id="area">0</span> m² mapped · <span id="wcnt">0</span> wall points</span></p>
     <button id="hunt" type="button">Start the hunt</button>
   </div>
   <div id="vsync" class="panel ui hide">
@@ -232,7 +269,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   </div>
   <div id="over" class="panel ui hide">
     <h2 id="overH">They got you</h2>
-    <p id="stats"></p>
+    <div id="stats"></div>
     <button id="again" type="button">Play again</button>
     <button id="rematch" class="hide" type="button">Rematch</button>
     <button id="rescan" class="sec" type="button">Scan again</button>
@@ -314,7 +351,7 @@ const SAVE_KEY='crib.save.v1';
 let save=(()=>{try{const v=JSON.parse(localStorage.getItem(SAVE_KEY));if(v&&Array.isArray(v.owned))return v}catch(e){}return{owned:['pistol'],cash:0}})();
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
 save.opt=Object.assign({vol:90,vib:true,lefty:false,tapFire:false,scares:true},save.opt||{});
-save.stats=Object.assign({bestWave:0,bestScore:0,kills:0,wins:0,losses:0,hunts:0},save.stats||{});
+save.stats=Object.assign({bestWave:0,bestScore:0,kills:0,wins:0,losses:0,hunts:0,xp:0,headshots:0,bestCombo:0},save.stats||{});
 const opt=save.opt,stats=save.stats;
 /* settings */
 function applyOpt(){ov.classList.toggle('lefty',!!opt.lefty);if(master)master.gain.value=.9*opt.vol/100}
@@ -327,7 +364,76 @@ function openSet(){
 function updBest(){
   const vs=stats.wins+stats.losses>0;$('best').classList.toggle('hide',!(stats.hunts>0||vs));$('bVsWrap').classList.toggle('hide',!vs);
   $('bWave').textContent=stats.bestWave;$('bKills').textContent=stats.kills;$('bVs').textContent=`${stats.wins}–${stats.losses}`;
+  renderRank();renderMissions();
 }
+/* ---------- progression: XP, ranks, daily missions, streaks, combos ---------- */
+// XP comes from everything you do; levels hand out cash and a rank name. Missions are three a day, the same three for
+// everyone that day (seeded by the date), and pay cash + XP the moment they complete. A day streak pays a bonus on the first hunt of the day.
+save.daily=Object.assign({day:0,prog:{},done:[]},save.daily||{});
+save.streak=Object.assign({last:0,n:0},save.streak||{});
+const RANKS=[[1,'ROOKIE'],[3,'NIGHT OWL'],[5,'WATCHDOG'],[8,'DOOR KICKER'],[11,'HOME GUARD'],[15,'ENFORCER'],[20,'LEGEND']];
+const lvlXp=L=>100+70*(L-1);
+function levelOf(xp){let L=1;while(xp>=lvlXp(L)){xp-=lvlXp(L);L++}return{L,into:xp,need:lvlXp(L)}}
+function rankName(L){let n=RANKS[0][1];for(const [l,nm] of RANKS)if(L>=l)n=nm;return n}
+function nextRank(L){for(const [l,nm] of RANKS)if(l>L)return{l,nm};return null}
+const dayKey=(d=new Date())=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+let runXp=0,runKills=0,runHeads=0,runBestCombo=0,runMissions=[],runLevelUp=false;
+const combo={n:0,t:0};
+function addXp(n){
+  const before=levelOf(stats.xp).L;stats.xp+=n;runXp+=n;const after=levelOf(stats.xp).L;
+  if(after>before){const bonus=100*after;runLevelUp=true;addCash(bonus);banner(`LEVEL ${after}`,`${rankName(after)} · +${fmt(bonus)}`,3.2);sfxFanfare();vib([30,40,30,40,90])}
+  persist();
+}
+const MPOOL=[
+  {k:'kills',n:[8,12,20],t:n=>`Drop ${n} burglars`,r:[150,250,400]},
+  {k:'heads',n:[3,6,10],t:n=>`Land ${n} headshots`,r:[150,300,500]},
+  {k:'wave',n:[3,4,6],t:n=>`Reach wave ${n} in one hunt`,r:[200,350,600],max:true},
+  {k:'combo',n:[2,3,4],t:n=>`Chain a ×${n} combo`,r:[150,300,500],max:true},
+  {k:'hunts',n:[2,3,4],t:n=>`Play ${n} hunts`,r:[150,200,300]},
+  {k:'vsHits',n:[5,10,15],t:n=>`Hit a friend ${n} times in Versus`,r:[200,350,500]},
+  {k:'vsWin',n:[1],t:()=>'Win a Versus match',r:[500]}];
+function missions(){
+  const day=dayKey();if(save.daily.day!==day)save.daily={day,prog:{},done:[]};
+  let s=(day*2654435761)>>>0;const rnd=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;
+  const idx=[];while(idx.length<3){const i=Math.floor(rnd()*MPOOL.length);if(!idx.includes(i))idx.push(i)}
+  return idx.map(i=>{const m=MPOOL[i],j=Math.floor(rnd()*m.n.length);return{id:m.k+j,k:m.k,n:m.n[j],text:m.t(m.n[j]),reward:m.r[j],max:!!m.max}});
+}
+function track(k,v){
+  const ms=missions(),p=save.daily.prog,mx=MPOOL.find(m=>m.k===k)?.max;p[k]=mx?Math.max(p[k]||0,v):(p[k]||0)+v;
+  for(const m of ms)if(m.k===k&&!save.daily.done.includes(m.id)&&p[k]>=m.n){save.daily.done.push(m.id);runMissions.push(m);addCash(m.reward);banner('MISSION DONE',`${m.text} · +${fmt(m.reward)} +50 XP`,3);sfxChime();addXp(50)}
+  persist();
+}
+function dayStreak(){ // first hunt of the day: extend or restart the streak, pay the bonus
+  const today=dayKey(),y=new Date();y.setDate(y.getDate()-1);const S=save.streak;if(S.last===today)return;
+  S.n=S.last===dayKey(y)?S.n+1:1;S.last=today;persist();const bonus=25*Math.min(S.n,7);addCash(bonus);
+  if(S.n>1)setTimeout(()=>banner(`DAY ${S.n} STREAK`,`+${fmt(bonus)} · come back tomorrow for more`,3),1200);
+}
+function renderRank(){
+  const {L,into,need}=levelOf(stats.xp),nx=nextRank(L);
+  $('rkLvl').textContent=L;$('rkName').textContent=rankName(L);$('rkBar').style.width=(100*into/need).toFixed(1)+'%';
+  $('rkXp').textContent=`${into} / ${need} XP`;$('rkNext').textContent=nx?`${nx.nm} AT LEVEL ${nx.l}`:'TOP RANK';
+  const S=save.streak,y=new Date();y.setDate(y.getDate()-1);const live=S.last===dayKey()||S.last===dayKey(y);
+  $('rkStreak').textContent=live&&S.n>1?`${S.n}-DAY STREAK`:S.last===dayKey()?'PLAYED TODAY':'';$('rkStreak').className=live&&S.n>1?'st':'';
+}
+function renderMissions(){
+  const p=save.daily.prog;$('msList').innerHTML=missions().map(m=>{const v=Math.min(p[m.k]||0,m.n),done=save.daily.done.includes(m.id);
+    return `<div class="ms${done?' done':''}"><span>${m.text}</span><span class="mr">${done?'DONE ✓':fmt(m.reward)}</span><div class="bar"><i class="${done?'ok':''}" style="width:${done?100:100*v/m.n}%"></i></div></div>`}).join('');
+}
+/* celebration: a big centred banner, a combo counter, floating score pops */
+let bannerT=0;
+function banner(h,s,secs=2.5){$('banH').textContent=h;$('banS').textContent=s;$('banner').classList.add('show');clearTimeout(bannerT);bannerT=setTimeout(()=>$('banner').classList.remove('show'),secs*1000)}
+function showCombo(){const c=$('combo');if(combo.n<2){c.style.opacity=0;return}c.textContent=`×${combo.n} COMBO`;c.style.opacity=1;c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),130)}
+function pop(txt,color){const W=ov.clientWidth||innerWidth,H=ov.clientHeight||innerHeight;parts.push({k:'text',txt,color,x:W/2+W*.3+rand(-W*.03,W*.03),y:H/2-W*.04,t:0,life:.9,vy:-W*.14,size:W*.06})}
+function resetRun(){runXp=0;runKills=0;runHeads=0;runBestCombo=0;runMissions=[];runLevelUp=false;combo.n=0;combo.t=0;showCombo()}
+// the run summary shared by solo and versus: numbers, cash, XP bar filling up, missions done
+function summaryHtml(cells,xpFrom){
+  const {L,into,need}=levelOf(stats.xp),from=runLevelUp?0:Math.max(0,into-runXp);
+  return `<div class="grid">${cells.map(([v,l])=>`<div><b>${v}</b>${l}</div>`).join('')}</div>
+  <p class="sub"><span class="cash">+${fmt(runCash)}</span> cash earned · ${fmt(save.cash)} in the bank</p>
+  <div class="xp"><div class="xl"><span>LEVEL ${L} · ${rankName(L)}${runLevelUp?' · <b>LEVEL UP!</b>':''}</span><b>+${runXp} XP</b></div><div class="bar"><i id="ovBar" style="width:${(100*from/need).toFixed(1)}%"></i></div></div>
+  ${runMissions.map(m=>`<p class="mdone">✓ Mission done: ${m.text} (+${fmt(m.reward)})</p>`).join('')}`;
+}
+function animateSummary(){const {into,need}=levelOf(stats.xp);const b=$('ovBar');if(b)requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width=(100*into/need).toFixed(1)+'%'))}
 const SHOP=[
   {id:'pistol',name:'9MM PISTOL',tag:'STARTER',stats:'17-round mag · semi-auto · headshots drop them in one',img:'gun.png'},
   {id:'smg',name:'MICRO SMG',tag:'FULL AUTO',stats:'32-round mag · ~630 rounds a minute · hold FIRE to spray',img:'smg.png',cash:1500,price:'$1.99'},
@@ -426,6 +532,10 @@ function sfxReload(empty){if(!ac)return;const t=ac.currentTime;
   if(empty){const n=noise(),bp=ac.createBiquadFilter(),g=ac.createGain();bp.type='bandpass';bp.frequency.setValueAtTime(1800,t+1.0);bp.frequency.linearRampToValueAtTime(3200,t+1.08);bp.Q.value=2;g.gain.setValueAtTime(.0001,t+1.0);g.gain.linearRampToValueAtTime(.3,t+1.06);g.gain.exponentialRampToValueAtTime(.001,t+1.1);n.connect(bp).connect(g).connect(master);n.start(t+1.0,Math.random());n.stop(t+1.12);metal(t+1.16,2600,.9,.04);thud(t+1.16,.3)}
 }
 function sfxClick(hi=1){if(!ac)return;const t=ac.currentTime,n=noise(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='bandpass';f.frequency.value=2500*hi;f.Q.value=4;env(g,t,.001,.6,.05);n.connect(f).connect(g).connect(master);n.start(t);n.stop(t+.1)}
+function tone(f,t,d,g0=.25,type='sine',dst){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(g0,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(dst||master);o.start(t);o.stop(t+d+.02)}
+function sfxFanfare(){if(!ac)return;const t=ac.currentTime;[[523,0],[659,.11],[784,.22],[1047,.36]].forEach(([f,o])=>{tone(f,t+o,.5,.22,'triangle');tone(f*2,t+o,.3,.06)});tone(1047,t+.6,.9,.18,'triangle');tone(1319,t+.6,.9,.12,'triangle')}
+function sfxChime(){if(!ac)return;const t=ac.currentTime;tone(880,t,.35,.2,'triangle');tone(1175,t+.13,.5,.2,'triangle');tone(1760,t+.13,.5,.05)}
+function sfxWave(){if(!ac)return;const t=ac.currentTime;tone(392,t,.3,.2,'triangle');tone(523,t+.16,.6,.22,'triangle');tone(659,t+.16,.6,.1,'triangle')}
 function sfxBlip(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=880;env(g,t,.005,.12,.12);o.connect(g).connect(master);o.start(t);o.stop(t+.2)}
 function sfxSting(v){if(!ac)return;const t=ac.currentTime,p=panner(v,1.2),g=ac.createGain();g.connect(p);env(g,t,.02,.55,1.1);
   for(const f of [880,933,1244]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f*.8,t);o.frequency.exponentialRampToValueAtTime(f*1.3,t+1);o.connect(g);o.start(t);o.stop(t+1.3)}
@@ -638,7 +748,7 @@ function startSim(){
   addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')trigger=false});
   window.dbg={bodyHidden,freeC,nearWall,findPath,pathLen,findCorners,mappedArea,tallCount,losTall,ROOM,wallCount,findPath,los,spots,pickBurglarSpot,openShop,get save(){return save},addCash,switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp},
     simFrame,simW2L,align,foe,me,doSync,toW,fromW,VSC,get synced(){return synced},get peer(){return peerId},get isHost(){return isHost},get count(){return vsCount},startCount,rotY,yawOf,
-    GUNS,ART,doReload,parts,gameOver,stats,opt,get room(){return room},get lostT(){return lostT},get vsStarted(){return vsStarted},get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
+    GUNS,ART,doReload,parts,gameOver,stats,opt,damage,track,addXp,missions,banner,combo,get room(){return room},get lostT(){return lostT},get vsStarted(){return vsStarted},get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
   setInterval(()=>{if(performance.now()-lastLoop>150)loop(performance.now(),null)},50); // keep a background tab ticking, for two-tab versus tests
   if(VS)beginVsSync(true);else beginScan();
 }
@@ -868,12 +978,12 @@ function beginHunt(){
   if(!SIM&&(mappedArea()<4||tallCount()<12)){say(mappedArea()<4?'Keep walking. Map more of the floor first.':'Point the camera at the walls and doorways too.');return}
   phase='hunt';clearEnemies();
   for(const s of spots){s.m.visible=false;s.busy=false}scanRet.visible=false;
-  hp=3;score=0;wave=0;runCash=0;refreshWpn();resetAmmo();trigger=false;reloading=false;dread=0;scareT=rand(8,14);
+  hp=3;score=0;wave=0;runCash=0;refreshWpn();resetAmmo();trigger=false;reloading=false;dread=0;scareT=rand(8,14);resetRun();
   drawHud();show(null);$('hud').classList.remove('hide');gunEl.classList.remove('hide');$('top').classList.remove('hide');
   if(drone)drone.gain.setTargetAtTime(1,ac.currentTime,2);
-  nextWave();
+  nextWave();dayStreak();
 }
-function nextWave(){wave++;toSpawn=Math.min(1+wave,8);maxAlive=Math.min(1+Math.floor(wave/2),3);spawnT=2.5;gapT=0;$('wave').textContent='Wave '+wave;say(wave===1?'Something is in here with you. Find it.':`Wave ${wave}. More of them.`,4)}
+function nextWave(){wave++;toSpawn=Math.min(1+wave,8);maxAlive=Math.min(1+Math.floor(wave/2),3);spawnT=2.5;gapT=0;$('wave').textContent='Wave '+wave;say(wave===1?'Something is in here with you. Find it.':`Wave ${wave}. More of them.`,4);track('wave',wave)}
 function drawHud(){
   const hpEl=$('hp'),N=VS?VSC.hp:3;if(hpEl.children.length!==N)hpEl.innerHTML='<i></i>'.repeat(N);
   [...hpEl.children].forEach((h,i)=>h.classList.toggle('off',i>=hp));
@@ -964,9 +1074,12 @@ function removeEnemy(e){e.spot.busy=false;e.snd.stop();scene.remove(e.g);const i
 function clearEnemies(){for(const e of [...enemies])removeEnemy(e)}
 function gameOver(){
   phase='over';for(const e of [...enemies])if(e.state!=='dying'){e.state='dying';e.t=e.kind==='burglar'?2.4:0;e.fell=1}
-  $('overH').textContent='They got you';$('again').classList.remove('hide');$('rescan').classList.remove('hide');$('rematch').classList.add('hide');
-  const best=stats.hunts>0&&(wave>stats.bestWave||score>stats.bestScore);stats.hunts++;stats.bestWave=Math.max(stats.bestWave,wave);stats.bestScore=Math.max(stats.bestScore,score);persist();
-  $('stats').innerHTML=`${best?'<span class="cash">New best!</span> ':''}Score ${score}. You reached wave ${wave}.<br><span class="cash">+${fmt(runCash)}</span> cash earned · total ${fmt(save.cash)}`;show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');
+  $('again').classList.remove('hide');$('rescan').classList.remove('hide');$('rematch').classList.add('hide');
+  const best=stats.hunts>0&&(wave>stats.bestWave||score>stats.bestScore);stats.hunts++;stats.bestWave=Math.max(stats.bestWave,wave);stats.bestScore=Math.max(stats.bestScore,score);
+  track('hunts',1);addXp(Math.min(wave,10)*10);persist();combo.n=0;showCombo();
+  $('overH').textContent=best?'New record!':stats.hunts===1?'Not bad for a first night':pick(['They got you','Close one','Back to the door']);
+  $('stats').innerHTML=`<p class="sub">${best?`Your best hunt yet: wave ${wave}, ${score} points.`:pick(['Shake it off. They are still in there.','Closer every time.','Reload, breathe, go again.'])}</p>`+summaryHtml([[score,'SCORE'],[wave,'WAVE'],[runKills,'DROPPED'],['×'+Math.max(1,runBestCombo),'BEST COMBO']]);
+  show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');animateSummary();
   if(drone)drone.gain.setTargetAtTime(0,ac.currentTime,1);
 }
 function puff(pos){
@@ -998,7 +1111,8 @@ function updHunt(dt){
   const alive=enemies.filter(e=>e.state!=='dying').length;
   if(gapT>0){gapT-=dt;if(gapT<=0)nextWave()}
   else{spawnT-=dt;if(toSpawn>0&&alive<maxAlive&&spawnT<=0){if(spawnEnemy())toSpawn--;spawnT=rand(4,8)}
-    if(toSpawn===0&&alive===0){gapT=5;say('Wave cleared. Catch your breath.',4);vib(60)}}
+    if(toSpawn===0&&alive===0){gapT=5;say('Catch your breath. More are coming.',4);banner(`WAVE ${wave} CLEARED`,'+50 XP',2.4);sfxWave();addXp(50);vib(60)}}
+  if(combo.t>0){combo.t-=dt;if(combo.t<=0){combo.n=0;showCombo()}}
   for(const e of [...enemies])updEnemy(e,dt);
   let near=99;for(const e of enemies)if(e.state!=='dying')near=Math.min(near,flat(e.g.position,head.pos)-(e.state==='lurk'?0:1));
   updDread(dt,near);
@@ -1028,7 +1142,13 @@ function fire(){
 function damage(e,hs){
   const G=GUNS[gunId];e.hp-=hs?G.hdmg:G.dmg;sfxHit();const hm=$('hitm');hm.textContent=hs?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);
   const c=hbPos(e,e.hit[0]);puff(c);
-  if(e.hp<=0){e.state='dying';e.t=0;e.snd.growl(false);say(pick(['Got him.','He’s down.','One less.']),1.5);sfxDie(e.g.position);score+=hs?150:100;stats.kills++;addCash(hs?15:10);runCash+=hs?15:10;drawHud();vib([30,20,60])}
+  if(e.hp<=0){e.state='dying';e.t=0;e.snd.growl(false);sfxDie(e.g.position);
+    // kills within 5 s of each other chain into a combo that multiplies the score (up to ×5)
+    combo.n=combo.t>0?combo.n+1:1;combo.t=5;const mult=Math.min(combo.n,5),base=hs?150:100,pts=base*mult;showCombo();
+    runBestCombo=Math.max(runBestCombo,combo.n);stats.bestCombo=Math.max(stats.bestCombo,combo.n);if(combo.n>=2)track('combo',combo.n);
+    score+=pts;stats.kills++;runKills++;if(hs){stats.headshots++;runHeads++;track('heads',1)}track('kills',1);
+    const cash=(hs?15:10)+(combo.n>=3?5:0);addCash(cash);runCash+=cash;addXp(hs?15:10);
+    pop(`+${pts}${mult>1?' ×'+mult:''}`,hs?'#ffcf4d':'#fff');say(pick(combo.n>=3?['On fire!','Unstoppable.','Keep it rolling!']:['Got him.','He’s down.','One less.']),1.5);drawHud();vib([30,20,60])}
   else{const dx=e.g.position.x-head.pos.x,dz=e.g.position.z-head.pos.z,l=Math.hypot(dx,dz)||1;e.g.position.x+=dx/l*.2;e.g.position.z+=dz/l*.2;e.pause=.5;if(e.kind==='burglar'){if(e.state==='notice')e.noticeT=0;playAnim(e,'hit',.08);e.hitT=.6}}
 }
 // Reload: the gun tilts in toward you, the empty magazine drops out of the grip, a fresh one goes in,
@@ -1088,6 +1208,7 @@ function updFx2d(dt){
       x.fillStyle=`rgba(255,220,140,${al*.8})`;for(let k=0;k<p.n;k++){x.rotate(6.28/p.n+.4);const L=r*rand(1.6,2.6);x.beginPath();x.moveTo(0,-r*.12);x.lineTo(L,0);x.lineTo(0,r*.12);x.fill()}x.restore()}
     else if(p.k==='brass'){p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.va*dt;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.globalAlpha=q>.8?(1-q)*5:1;
       x.fillStyle='#b8893a';x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.fillStyle='#e9c76a';x.fillRect(-p.w/2,-p.h/2,p.w,p.h*.4);x.fillStyle='#7a5520';x.fillRect(p.w/2-p.h*.5,-p.h/2,p.h*.5,p.h);x.restore()}
+    else if(p.k==='text'){p.y+=p.vy*dt;p.vy*=1-dt*2;const sc=q<.15?.6+q/.15*.5:1.1-(q-.15)*.1;x.save();x.globalAlpha=q>.6?(1-q)/.4:1;x.translate(p.x,p.y);x.scale(sc,sc);x.font=`900 ${p.size}px "Big Shoulders Display",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineWidth=p.size*.12;x.strokeStyle='rgba(0,0,0,.7)';x.strokeText(p.txt,0,0);x.fillStyle=p.color;x.fillText(p.txt,0,0);x.restore()}
     else{p.x+=p.vx*dt;p.y+=p.vy*dt;const r=p.r0+(p.r1-p.r0)*Math.sqrt(q);x.fillStyle=`rgba(190,185,175,${(1-q)*.22})`;x.beginPath();x.arc(p.x,p.y,r,0,6.28);x.fill()}
   }
 }
@@ -1165,7 +1286,7 @@ function onState(d){
   if(d.started&&!vsStarted&&(d.yours|0)>=0&&(d.yours|0)>me.kills){me.kills=d.yours|0;vsStarted=true;drawHud()} // we rejoined a running match
   if(d.down&&!foe.down){ // they just went down: that was our takedown
     foe.down=true;
-    if(phase==='hunt'){me.kills++;addCash(25);runCash+=25;const left=VSC.toWin-me.kills;say(left>0?`${foe.name} is down. ${left} more.`:`${foe.name} is down.`,2.5);vib([30,20,60]);sfxDie(foe.pos);drawHud();sendState();if(me.kills>=VSC.toWin)vsEnd(true)}
+    if(phase==='hunt'){me.kills++;addCash(25);runCash+=25;addXp(25);pop('TAKEDOWN','#ffcf4d');const left=VSC.toWin-me.kills;say(left>0?`${foe.name} is down. ${left} more.`:`${foe.name} is down.`,2.5);vib([30,20,60]);sfxDie(foe.pos);drawHud();sendState();if(me.kills>=VSC.toWin)vsEnd(true)}
   }else if(!d.down&&foe.down){foe.down=false;if(phase==='hunt')say(`${foe.name} is back.`,1.5)}
   if(foe.kills>=VSC.toWin&&phase==='hunt')vsEnd(false);
   updFoeTag();drawHud();
@@ -1228,7 +1349,7 @@ function finishSync(){
 function startCount(secs,fromSync,reset){
   phase='vscount';vsCount=secs;trigger=false;
   show(null);$('hud').classList.add('hide');gunEl.classList.add('hide');$('top').classList.remove('hide');$('resync').classList.add('hide');$('down').style.opacity=0;
-  if(reset){hp=VSC.hp;me.kills=foe.kills=0;me.down=0;me.inv=0;me.hits=0;runCash=0;refreshWpn();resetAmmo();reloading=false;foe.down=false;me.rematch=foe.rematch=false;$('rematch').textContent='Rematch';sendState()}
+  if(reset){hp=VSC.hp;me.kills=foe.kills=0;me.down=0;me.inv=0;me.hits=0;runCash=0;resetRun();refreshWpn();resetAmmo();reloading=false;foe.down=false;me.rematch=foe.rematch=false;$('rematch').textContent='Rematch';sendState()}
   drawHud();say(fromSync?'Synced. Split up and hide!':'Rematch. Get ready!',4);sfxBlip();vib([20,40,20]);
 }
 function vsBegin(){
@@ -1241,10 +1362,10 @@ function vsBegin(){
 function vsEnd(win){
   phase='over';trigger=false;me.down=0;$('down').style.opacity=0;$('count').style.opacity=0;
   $('overH').textContent=win===null?'Game over':win?'You win':'You lose';
-  $('stats').innerHTML=win===null?`${foe.name} disconnected.`:`${me.kills} – ${foe.kills} against ${foe.name} · ${me.hits} hits landed<br><span class="cash">+${fmt(runCash)}</span> cash earned · total ${fmt(save.cash)}`;
+  if(win===true){stats.wins++;addXp(150);track('vsWin',1)}else if(win===false){stats.losses++;addXp(40)}persist();
+  $('stats').innerHTML=win===null?`<p class="sub">${foe.name} disconnected.</p>`:`<p class="sub">${win?pick(['Clean sweep of your own place.',`${foe.name} never stood a chance.`]):pick([`${foe.name} knows the house too well. Rematch?`,'Next one is yours.'])}</p>`+summaryHtml([[me.kills,'TAKEDOWNS'],[foe.kills,'THEIRS'],[me.hits,'HITS'],[foe.name.slice(0,6),'VS']]);
   $('again').classList.add('hide');$('rescan').classList.add('hide');$('rematch').classList.toggle('hide',win===null);
-  if(win===true)stats.wins++;else if(win===false)stats.losses++;persist();
-  show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');$('resync').classList.add('hide');
+  show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');$('resync').classList.add('hide');animateSummary();
   if(drone)drone.gain.setTargetAtTime(0,ac.currentTime,1);
   if(win){if(ac){const t=ac.currentTime;metal(t,1400,.5,.04);metal(t+.12,2600,.4,.03);metal(t+.3,900,.7,.05)}vib([40,40,40,40,120])}
 }
@@ -1286,7 +1407,7 @@ function foeHitTest(ray){
 }
 function vsFire(ray,G){
   const h=foeHitTest(ray);
-  if(h){net.hit({head:h.head,dmg:h.head?G.hdmg:G.dmg});me.hits++;addCash(5);runCash+=5;sfxHit();const hm=$('hitm');hm.textContent=h.head?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);puff(ray.at(h.t,new THREE.Vector3()))}
+  if(h){net.hit({head:h.head,dmg:h.head?G.hdmg:G.dmg});me.hits++;addCash(5);runCash+=5;addXp(5);track('vsHits',1);sfxHit();const hm=$('hitm');hm.textContent=h.head?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);puff(ray.at(h.t,new THREE.Vector3()))}
   if(net&&peerId){toW(head.pos,_w);net.shot([r3(_w.x),r3(_w.y),r3(_w.z),G.sfx])}
 }
 function updVersus(dt){
@@ -1310,7 +1431,9 @@ function loop(time,frame){
   lastLoop=performance.now();const dt=Math.min(clock.getDelta(),.1)*(SIM?(window.__ts??1):1); // __ts: slow-motion for checking animations in the demo
   if(frame){const vp=frame.getViewerPose(ref);if(vp){const p=vp.transform.position,o=vp.transform.orientation;head.pos.set(p.x,p.y,p.z);head.quat.set(o.x,o.y,o.z,o.w);if(hasDepth&&vp.views[0])updDepth(frame,vp.views[0])}if(phase==='scan')collect(frame);roomWalked()}
   else if(SIM){simMove(dt);head.pos.copy(camera.position);head.quat.copy(camera.quaternion);simDepth();roomWalked()}
-  drawWalls(dt,phase==='scan'||MAPDBG);if(phase==='scan'){scanUiT-=dt;if(scanUiT<=0){scanUiT=.5;$('wcnt').textContent=tallCount();$('area').textContent=mappedArea().toFixed(1)}}
+  drawWalls(dt,phase==='scan'||MAPDBG);if(phase==='scan'){scanUiT-=dt;if(scanUiT<=0){scanUiT=.5;const a=mappedArea(),w=tallCount();$('wcnt').textContent=w;$('area').textContent=a.toFixed(1);
+    const k=SIM?1:Math.min(1,.5*Math.min(a/4,1)+.5*Math.min(w/12,1));$('scanBar').style.width=(k*100).toFixed(0)+'%';$('scanBar').classList.toggle('ok',k>=1);$('hunt').classList.toggle('ready',k>=1);
+    $('scanTxt').textContent=SIM?'Demo room ready.':k>=1?(a<8?'Ready when you are. More rooms means more hiding places.':'Looking good. Ready when you are.'):a<1?'Looking for the floor… point the camera down.':a<4?'Nice. Keep walking, sweep the floor.':'Now the walls and doorways. Slow sweeps.'}}
   head.fwd.set(0,0,-1).applyQuaternion(head.quat);
   if(!haveHead){lastHead.copy(head.pos);haveHead=true}
   const v=Math.hypot(head.pos.x-lastHead.x,head.pos.z-lastHead.z)/Math.max(dt,1e-3);lastHead.copy(head.pos);
