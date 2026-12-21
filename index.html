@@ -40,8 +40,10 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #ret.pulse{transform:translate(-50%,-50%) scale(.8)}
 #ret.on circle,#ret.on line{stroke:#ff6a00}
 #gun{position:absolute;pointer-events:none;will-change:transform}
-#gun img{width:100%;display:block}
-#flash{position:absolute;left:38%;top:30%;width:14%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fff8e0 0 20%,#ffc94d 35%,rgba(255,120,20,.6) 55%,transparent 72%);opacity:0}
+#gun canvas{width:100%;display:block}
+#gun .lay{position:absolute;inset:0;will-change:transform}
+#gun .mag{position:absolute;display:none;transform-origin:50% 0;will-change:transform}
+#fx2d{position:absolute;inset:0;pointer-events:none}
 #top{position:absolute;top:calc(env(safe-area-inset-top) + 4cqw);left:5cqw;right:5cqw;display:flex;justify-content:space-between;align-items:center;font:800 5.6cqw/1 "Big Shoulders Display",sans-serif;text-shadow:0 1px 3px #000}
 #hp{display:flex;gap:2cqw}#hp i{width:4.2cqw;height:4.2cqw;background:var(--red);transform:rotate(45deg);border-radius:.6cqw}#hp i.off{background:rgba(255,255,255,.18)}
 #msg{position:absolute;top:calc(env(safe-area-inset-top) + 24cqw);left:6cqw;right:6cqw;text-align:center;font:600 4.4cqw/1.3 Barlow,sans-serif;color:#efe8dd;text-shadow:0 1px 4px #000;transition:opacity .4s}
@@ -162,7 +164,8 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="ov" hidden>
   <div id="vig"></div>
   <svg id="ret" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="13" fill="none" stroke="#ff2a1f" stroke-width="2.6"/><g stroke="#ff2a1f" stroke-width="2.6"><line x1="30" y1="6" x2="30" y2="24"/><line x1="30" y1="36" x2="30" y2="54"/><line x1="6" y1="30" x2="24" y2="30"/><line x1="36" y1="30" x2="54" y2="30"/></g></svg>
-  <div id="gun" class="hide"><img id="gunImg" src="gun.png" alt=""><div id="flash"></div></div>
+  <div id="gun" class="hide"><img id="magOut" class="mag" alt=""><img id="magIn" class="mag" alt=""><canvas id="gunFrame" width="506" height="900"></canvas><canvas id="gunMagL" class="lay" width="506" height="900"></canvas><canvas id="gunSlide" class="lay" width="506" height="900"></canvas></div>
+  <canvas id="fx2d"></canvas>
   <div id="hurt"></div>
   <div id="top" class="hide"><div id="hp"><i></i><i></i><i></i></div><span id="wave">Wave 1</span><span id="score">0</span><span id="vsTop" class="hide"><small>YOU</small><b id="myK">0</b>–<span id="foeK">0</span><small id="foeNm">THEM</small></span></div>
   <div id="msg"></div>
@@ -207,7 +210,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const $=id=>document.getElementById(id);
-const ov=$('ov'),gunEl=$('gun'),flashEl=$('flash'),ret=$('ret'),msgEl=$('msg');
+const ov=$('ov'),gunEl=$('gun'),ret=$('ret'),msgEl=$('msg');
 const SIM=new URLSearchParams(location.search).has('sim'),MAPDBG=new URLSearchParams(location.search).has('map');
 const rand=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
@@ -221,19 +224,54 @@ const lastHead=new THREE.Vector3();let haveHead=false,speed=0;
 const spots=[];let ys=[],floorY=0;
 const enemies=[],fx=[];
 let hp=3,score=0,wave=0,toSpawn=0,maxAlive=1,spawnT=0,gapT=0,scareT=12,beatT=0,dread=0;
+// Gun art is one photo each (506x900, muzzle up). Points below are in that image's pixels:
+// poly = the part that cycles on every shot (slide, bolt knob, charging handle), axis = the barrel direction on screen,
+// travel = how far it goes back, eject = where the brass comes out, muzzle = where the flash sits,
+// grip = where the magazine goes in. magPoly = the drawn magazine, when it is visible (rifle), so it can drop out.
 const GUNS={
-  pistol:{name:'PISTOL',img:'gun.png',mag:17,res:51,auto:false,spread:0,kick:1,vib:25},
-  smg:{name:'SMG',img:'smg.png',mag:32,res:96,auto:true,rate:.095,spread:.022,kick:.55,vib:12,upgrade:true}
+  pistol:{name:'PISTOL',img:'gun.png',mag:17,res:51,auto:false,spread:0,kick:1,vib:25,dmg:1,hdmg:2,sfx:0,
+    poly:[[150,292],[200,262],[258,300],[443,632],[447,792],[300,805],[283,642],[240,570],[195,440]],axis:[.343,.94],travel:34,lock:true,
+    eject:[318,530],muzzle:[200,268],grip:[330,872],magImg:'mag_pistol.png',magH:270},
+  smg:{name:'SMG',img:'smg.png',mag:32,res:96,auto:true,rate:.095,spread:.022,kick:.55,vib:12,dmg:1,hdmg:2,sfx:1,upgrade:true,
+    poly:[[180,312],[245,312],[248,368],[183,368]],axis:[.30,.95],travel:26,lock:false,
+    eject:[290,470],muzzle:[195,278],grip:[330,880],magImg:'mag_smg.png',magH:380},
+  rifle:{name:'VOSTOK 47',img:'rifle.png',mag:30,res:90,auto:true,rate:.1,spread:.014,kick:1.35,vib:30,dmg:2,hdmg:3,sfx:2,
+    poly:[[300,432],[334,429],[344,470],[310,475]],axis:[.367,.93],travel:40,lock:false,
+    eject:[340,455],muzzle:[187,246],grip:[192,540],magImg:'mag_rifle.png',magH:150,magPoly:[[166,548],[206,534],[226,600],[218,664],[170,664],[156,600]],magPivot:[200,540]}
 };
 let runCash=0,gunId='pistol',ammo={},trigger=false,autoT=0;
 function resetAmmo(){for(const k in GUNS)ammo[k]={mag:GUNS[k].mag,res:GUNS[k].res};mag=ammo[gunId].mag;res=ammo[gunId].res}
 function switchGun(){
   if(phase!=='hunt'||reloading)return;
   const own=Object.keys(GUNS).filter(owns);if(own.length<2)return;ammo[gunId]={mag,res};gunId=own[(own.indexOf(gunId)+1)%own.length];mag=ammo[gunId].mag;res=ammo[gunId].res;
-  $('gunImg').src=GUNS[gunId].img;trigger=false;reloadK=1;if(ac){metal(ac.currentTime,1400,.5,.04);metal(ac.currentTime+.12,2600,.4,.03)}
-  say(gunId==='smg'?'SMG. Hold FIRE for full auto.':'Pistol.',1.4);drawHud();
+  setGunArt();trigger=false;reloadK=1;slideK=GUNS[gunId].lock&&mag===0?1:0;if(ac){metal(ac.currentTime,1400,.5,.04);metal(ac.currentTime+.12,2600,.4,.03)}
+  say(gunId==='smg'?'SMG. Hold FIRE for full auto.':gunId==='rifle'?'Vostok 47. Hits hard, kicks hard.':'Pistol.',1.4);drawHud();
 }
-new Image().src='smg.png';
+/* gun art: split each photo into a still frame and the moving parts, so the slide cycles and the magazine drops */
+const ART={};
+function buildArt(id,img){
+  const G=GUNS[id],W=img.naturalWidth,H=img.naturalHeight,s=W/506;
+  const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c};
+  const path=(x,poly)=>{x.beginPath();poly.forEach(([px,py],i)=>x[i?'lineTo':'moveTo'](px*s,py*s));x.closePath()};
+  const frame=mk(),fx=frame.getContext('2d');fx.drawImage(img,0,0);
+  const layer=poly=>{const c=mk(),x=c.getContext('2d');x.save();path(x,poly);x.clip();x.drawImage(img,0,0);x.restore();
+    fx.save();path(fx,poly);fx.clip();fx.globalCompositeOperation='source-atop';fx.fillStyle='rgba(0,0,0,.62)';fx.fillRect(0,0,W,H);fx.restore();return c};
+  const slide=layer(G.poly),magL=G.magPoly?layer(G.magPoly):null;
+  ART[id]={frame,slide,magL,w:W,h:H};
+  if(id===gunId)setGunArt();
+}
+for(const k in GUNS){const im=new Image();im.onload=()=>buildArt(k,im);im.src=GUNS[k].img;new Image().src=GUNS[k].magImg}
+function setGunArt(){
+  const a=ART[gunId],G=GUNS[gunId];if(!a)return;
+  for(const [id,src] of [['gunFrame',a.frame],['gunSlide',a.slide],['gunMagL',a.magL]]){const c=$(id);c.width=a.w;c.height=a.h;const x=c.getContext('2d');x.clearRect(0,0,a.w,a.h);if(src)x.drawImage(src,0,0);c.style.display=src?'':'none'}
+  $('magOut').src=$('magIn').src=G.magImg;layoutMags();
+}
+const gunW=()=>parseFloat(gunEl.style.width)||gunEl.clientWidth||506;
+function layoutMags(){
+  const G=GUNS[gunId],s=gunW()/506;
+  for(const id of ['magOut','magIn']){const m=$(id);m.style.height=G.magH*s+'px';m.style.left=G.grip[0]*s+'px';m.style.top=G.grip[1]*s+'px'}
+  const ml=$('gunMagL');if(G.magPivot)ml.style.transformOrigin=G.magPivot[0]*s+'px '+G.magPivot[1]*s+'px';
+}
 /* ---------- save data + gun shop ---------- */
 const SAVE_KEY='crib.save.v1';
 let save=(()=>{try{const v=JSON.parse(localStorage.getItem(SAVE_KEY));if(v&&Array.isArray(v.owned))return v}catch(e){}return{owned:['pistol'],cash:0}})();
@@ -242,7 +280,7 @@ const SHOP=[
   {id:'pistol',name:'9MM PISTOL',tag:'STARTER',stats:'17-round mag · semi-auto · headshots drop them in one',img:'gun.png'},
   {id:'smg',name:'MICRO SMG',tag:'FULL AUTO',stats:'32-round mag · ~630 rounds a minute · hold FIRE to spray',img:'smg.png',cash:1500,price:'$1.99'},
   {id:'shotgun',name:'PUMP SHOTGUN',tag:'COMING SOON',stats:'Close range, wide spread, one pump per shot',soon:true,cash:4000,price:'$2.99'},
-  {id:'rifle',name:'ASSAULT RIFLE',tag:'COMING SOON',stats:'30-round mag, accurate at range, burst or full auto',soon:true,cash:8000,price:'$3.99'},
+  {id:'rifle',name:'VOSTOK 47',tag:'ASSAULT RIFLE',stats:'30-round mag · 7.62 hits hard: one body shot drops a burglar · full auto, heavy kick',img:'rifle.png',cash:8000,price:'$3.99'},
 ];
 const fmt=n=>'$'+n.toLocaleString('en-US');
 function owns(id){return save.owned.includes(id)}
@@ -268,10 +306,10 @@ function closeShop(){$('shop').hidden=true}
 function refreshWpn(){
   if(!owns(gunId))gunId='pistol';
   $('wpn').classList.toggle('hide',save.owned.length<2);
-  if($('gunImg').getAttribute('src')!==GUNS[gunId].img)$('gunImg').src=GUNS[gunId].img;
+  setGunArt();
   if(typeof drawHud==='function'&&ammo[gunId])drawHud();
 }
-let mag=17,res=51,reloading=false,reloadK=0,kick=0,swayAmp=0,swayT=0,gunK=1,ghost=null,ghostT=0;
+let mag=17,res=51,reloading=false,reloadK=0,reloadT=0,reloadDur=1,reloadEmpty=false,kick=0,kickRoll=0,slideK=0,swayAmp=0,swayT=0,gunK=1,ghost=null,ghostT=0;
 let ringGeo,markMat,scanRet;
 
 /* ---------- messages ---------- */
@@ -315,6 +353,15 @@ function sfxSmg(dst){if(!ac)return;const t=ac.currentTime,out=ac.createGain();ou
   metal(t+.03,1700+rand(-150,150),.3,.025,dst);
   if(!dst&&Math.random()<.35)ping(t+rand(.3,.5),rand(5200,7400),.06);
 }
+// 7.62 rifle: deeper, longer, with the bolt clanking home
+function sfxRifle(dst){if(!ac)return;const t=ac.currentTime,out=ac.createGain();out.gain.value=1;out.connect(dst||master);if(!dst)out.connect(verb);
+  let n=noise(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=1200;g.gain.setValueAtTime(1.7,t);g.gain.exponentialRampToValueAtTime(.001,t+.045);n.connect(f).connect(g).connect(out);n.start(t,Math.random());n.stop(t+.06);
+  n=noise();const f2=ac.createBiquadFilter(),ws=ac.createWaveShaper(),g2=ac.createGain();f2.type='lowpass';f2.frequency.setValueAtTime(5000,t);f2.frequency.exponentialRampToValueAtTime(180,t+.3);ws.curve=distCurve;g2.gain.setValueAtTime(1.6,t);g2.gain.exponentialRampToValueAtTime(.001,t+.34);n.connect(f2).connect(ws).connect(g2).connect(out);n.start(t,Math.random());n.stop(t+.38);
+  const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(85,t);o.frequency.exponentialRampToValueAtTime(28,t+.2);og.gain.setValueAtTime(1.8,t);og.gain.exponentialRampToValueAtTime(.001,t+.26);o.connect(og).connect(out);o.start(t);o.stop(t+.3);
+  metal(t+.045,1500,.5,.04,dst);metal(t+.09,900,.6,.05,dst);
+  if(!dst){const ct=t+rand(.42,.6);for(let i=0;i<3;i++)ping(ct+i*rand(.07,.14),rand(3800,5600),.09/(i+1))}
+}
+const SFX_SHOT=[sfxShot,sfxSmg,sfxRifle];
 function metal(t,fr,a,d,dest){const n=noise(),bp=ac.createBiquadFilter(),g=ac.createGain();bp.type='bandpass';bp.frequency.value=fr;bp.Q.value=3;g.gain.setValueAtTime(a,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(bp).connect(g).connect(dest||master);n.start(t,Math.random());n.stop(t+d+.03)}
 function ping(t,fr,a){for(const m of [1,1.47,2.09]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr*m*.55;g.gain.setValueAtTime(a/m,t);g.gain.exponentialRampToValueAtTime(.0005,t+.2);o.connect(g).connect(master);o.start(t);o.stop(t+.22)}}
 function thud(t,a){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(60,t+.08);g.gain.setValueAtTime(a,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(master);o.start(t);o.stop(t+.15);metal(t,600,a*.6,.06)}
@@ -481,7 +528,11 @@ function layoutGun(){
   const W=ov.clientWidth||innerWidth,H=ov.clientHeight||innerHeight;
   gunK=Math.max(1,(H/2+.03*W)/(.9987*W));const k=gunK;
   Object.assign(gunEl.style,{width:(.72*W*k)+'px',left:(W/2-.2244*W*k)+'px',top:(H/2-.2813*W*k)+'px',transformOrigin:(.2244*W*k)+'px '+(.2813*W*k)+'px'});
+  const c=$('fx2d'),d=Math.min(devicePixelRatio||1,2);c.width=Math.round(W*d);c.height=Math.round(H*d);c.style.width=W+'px';c.style.height=H+'px';fxScale=d;
+  layoutMags();
 }
+// where a point of the gun photo sits on screen (ignores the sway, which is small)
+function gunPt(p){const W=ov.clientWidth||innerWidth,H=ov.clientHeight||innerHeight,k=gunK,s=.72*W*k/506;return[W/2-.2244*W*k+p[0]*s,H/2-.2813*W*k+p[1]*s]}
 
 async function startAR(){
   initAudio();
@@ -534,7 +585,8 @@ function startSim(){
   addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();if(e.repeat)return;if(GUNS[gunId].auto){trigger=true;autoT=0}else fire()}if(e.code==='KeyR')doReload();if(e.code==='KeyQ')switchGun()});
   addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')trigger=false});
   window.dbg={bodyHidden,freeC,nearWall,findPath,pathLen,findCorners,mappedArea,tallCount,losTall,ROOM,wallCount,findPath,los,spots,pickBurglarSpot,openShop,get save(){return save},addCash,switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp},
-    simFrame,simW2L,align,foe,me,doSync,toW,fromW,VSC,get synced(){return synced},get peer(){return peerId},get isHost(){return isHost},get count(){return vsCount},startCount,rotY,yawOf};
+    simFrame,simW2L,align,foe,me,doSync,toW,fromW,VSC,get synced(){return synced},get peer(){return peerId},get isHost(){return isHost},get count(){return vsCount},startCount,rotY,yawOf,
+    GUNS,ART,doReload,parts,get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
   setInterval(()=>{if(performance.now()-lastLoop>150)loop(performance.now(),null)},50); // keep a background tab ticking, for two-tab versus tests
   if(VS)beginVsSync(true);else beginScan();
 }
@@ -908,8 +960,8 @@ function updHunt(dt){
 function fire(){
   if(phase!=='hunt'||reloading||me.down>0)return;
   if(mag===0){trigger=false;sfxDry();say('Empty. Reload!',1.5);doReload();return}
-  const G=GUNS[gunId];mag--;drawHud();(G.auto?sfxSmg:sfxShot)();kick=Math.min(1.2,kick+G.kick);vib(G.vib);
-  flashEl.style.opacity=1;setTimeout(()=>flashEl.style.opacity=0,60);
+  const G=GUNS[gunId];mag--;drawHud();SFX_SHOT[G.sfx]();kick=Math.min(1.2,kick+G.kick);kickRoll=rand(-1,1);vib(G.vib);
+  slideK=1;fxFlash(G);fxCasing(G);fxSmoke(G);
   ret.classList.add('pulse');setTimeout(()=>ret.classList.remove('pulse'),90);
   for(const e of enemies)if(e.state==='lurk')e.lurk+=4;
   const dir=head.fwd.clone();if(G.spread){dir.x+=rand(-1,1)*G.spread;dir.y+=rand(-1,1)*G.spread;dir.z+=rand(-1,1)*G.spread;dir.normalize()}
@@ -921,24 +973,69 @@ function fire(){
   if(mag===0)$('rel').classList.add('need');
 }
 function damage(e,hs){
-  e.hp-=hs?2:1;sfxHit();const hm=$('hitm');hm.textContent=hs?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);
+  const G=GUNS[gunId];e.hp-=hs?G.hdmg:G.dmg;sfxHit();const hm=$('hitm');hm.textContent=hs?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);
   const c=hbPos(e,e.hit[0]);puff(c);
   if(e.hp<=0){e.state='dying';e.t=0;e.snd.growl(false);say(pick(['Got him.','He’s down.','One less.']),1.5);sfxDie(e.g.position);score+=hs?150:100;addCash(hs?15:10);runCash+=hs?15:10;drawHud();vib([30,20,60])}
   else{const dx=e.g.position.x-head.pos.x,dz=e.g.position.z-head.pos.z,l=Math.hypot(dx,dz)||1;e.g.position.x+=dx/l*.2;e.g.position.z+=dz/l*.2;e.pause=.5;if(e.kind==='burglar'){if(e.state==='notice')e.noticeT=0;playAnim(e,'hit',.08);e.hitT=.6}}
 }
+// Reload: the gun tilts in toward you, the empty magazine drops out of the grip, a fresh one goes in,
+// the gun comes back up, and on an empty gun the slide is released at the end. A reload with rounds left
+// keeps the one in the chamber (mag + 1). Timings follow sfxReload.
 function doReload(){
-  const M=GUNS[gunId].mag;if(phase!=='hunt'||reloading||mag===M)return;
+  const M=GUNS[gunId].mag;if(phase!=='hunt'||reloading||mag>=M+(mag>0?1:0))return;
   if(res===0){say('Out of ammo!',1.5);return}
-  const empty=mag===0;reloading=true;$('rel').classList.remove('need');sfxReload(empty);say('Reloading…',1.2);
-  setTimeout(()=>{const take=Math.min(M-mag,res);mag+=take;res-=take;reloading=false;drawHud()},empty?1350:1000);
+  const empty=mag===0;reloading=true;reloadEmpty=empty;reloadT=0;reloadDur=empty?1.35:1;reloadChamber=mag>0?1:0;$('rel').classList.remove('need');sfxReload(empty);say('Reloading…',1.2);
+}
+let reloadChamber=0;
+function finishReload(){const M=GUNS[gunId].mag,take=Math.min(M+reloadChamber-mag,res);mag+=take;res-=take;reloading=false;slideK=0;drawHud()}
+function updReloadAnim(dt){
+  const G=GUNS[gunId],mo=$('magOut'),mi=$('magIn'),ml=$('gunMagL'),s=gunW()/506;
+  if(!reloading){mo.style.display=mi.style.display='none';ml.style.transform='';ml.style.opacity=1;return}
+  reloadT+=dt;const t=reloadT;if(t>=reloadDur){finishReload();return}
+  const ease=(a,b)=>clamp((t-a)/(b-a),0,1);
+  // old magazine out (0.08-0.6 s): falls with gravity, tumbling
+  const po=ease(.08,.6);
+  if(po>0&&po<1){const h=G.magH*s;
+    if(G.magPoly){ml.style.transform=`translate(${-h*.6*po*po}px,${h*1.6*po*po}px) rotate(${-28*po}deg)`;ml.style.opacity=1-po*po}
+    else{mo.style.display='block';mo.style.transform=`translate(-50%,${h*2*po*po}px) rotate(${-22*po}deg)`;mo.style.opacity=1-po*po*po}
+  }else{mo.style.display='none';if(G.magPoly&&po>=1){ml.style.opacity=0}}
+  // fresh magazine in (0.5-0.82 s): rises up into the grip and seats
+  const pi=ease(.5,.8);
+  if(pi>0&&pi<1){const h=G.magH*s,k=1-Math.pow(1-pi,2.2);mi.style.display='block';mi.style.transform=`translate(-50%,${h*(1.3-1.3*k)}px) rotate(${(1-k)*8}deg)`;mi.style.opacity=1}
+  else mi.style.display='none';
+  if(G.magPoly&&pi>=1){ml.style.transform='';ml.style.opacity=1}
+  // empty gun: pull the slide a touch further at 1.0 s, let it slam home at 1.16 s
+  if(reloadEmpty){if(t>1.16)slideK=Math.max(0,slideK-dt*16);else if(t>1)slideK=Math.min(1.15,slideK+dt*3)}
 }
 function swayGun(dt){
   const target=clamp(speed/.8,0,1);swayAmp+=(target-swayAmp)*Math.min(1,dt*4);
   swayT+=dt*(2*Math.PI)*(.9+speed*.6);kick=Math.max(0,kick-dt*9);
-  reloadK+=((reloading?1:0)-reloadK)*Math.min(1,dt*10);
+  const G=GUNS[gunId],tiltTgt=reloading&&reloadT<reloadDur-.22?1:0;
+  reloadK+=(tiltTgt-reloadK)*Math.min(1,dt*9);
+  updReloadAnim(dt);
+  // slide: snaps back on the shot, springs forward; a pistol locks open on an empty magazine
+  const held=G.lock&&mag===0&&!reloading?1:0;if(!(reloading&&reloadEmpty))slideK=Math.max(held,slideK-dt*14);
+  const s=gunW()/506,tr=G.travel*s*Math.min(slideK,1.15);
+  $('gunSlide').style.transform=`translate(${G.axis[0]*tr}px,${G.axis[1]*tr}px)`;
   const W=ov.clientWidth||innerWidth,u=W/100;
-  const rot=Math.sin(swayT)*3.2*swayAmp,push=(Math.abs(Math.cos(swayT))*2.2*swayAmp+kick*3.5)*gunK;
-  gunEl.style.transform=`translate(0,${reloadK*45*u}px) rotate(${rot}deg) translate(${push*.41*u}px,${push*.91*u}px)`;
+  const rot=Math.sin(swayT)*3.2*swayAmp+kick*kickRoll*2.5,push=(Math.abs(Math.cos(swayT))*2.2*swayAmp+kick*3.8)*gunK;
+  gunEl.style.transform=`translate(${-reloadK*5*u}px,${-reloadK*30*u}px) rotate(${rot+reloadK*32}deg) translate(${push*.41*u}px,${push*.91*u}px)`;
+}
+/* 2D effects over the gun: muzzle flash, brass, smoke */
+let fxScale=1;const parts=[];
+function fxFlash(G){const [x,y]=gunPt(G.muzzle),W=ov.clientWidth||innerWidth;parts.push({k:'flash',x,y,t:0,life:.055,r:W*(G.sfx===2?.075:G.sfx===1?.045:.06)*rand(.8,1.25),a:rand(0,6.28),n:4+Math.floor(rand(0,3))})}
+function fxCasing(G){const [x,y]=gunPt(G.eject),W=ov.clientWidth||innerWidth;parts.push({k:'brass',x,y,t:0,life:1.1,vx:W*rand(.55,1),vy:-W*rand(.75,1.15),g:W*3.4,a:rand(0,6.28),va:rand(14,26),w:W*(G.sfx===2?.028:.022),h:W*(G.sfx===2?.011:.009)})}
+function fxSmoke(G){const [x,y]=gunPt(G.muzzle),W=ov.clientWidth||innerWidth;for(let i=0;i<3;i++)parts.push({k:'smoke',x:x+rand(-4,4),y:y+rand(-4,4),t:-i*.03,life:rand(.7,1.1),vx:W*rand(.02,.1),vy:-W*rand(.05,.12),r0:W*.008,r1:W*rand(.03,.05)})}
+function updFx2d(dt){
+  const c=$('fx2d'),x=c.getContext('2d');x.setTransform(fxScale,0,0,fxScale,0,0);x.clearRect(0,0,c.width,c.height);
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t<0)continue;if(p.t>p.life){parts.splice(i,1);continue}const q=p.t/p.life;
+    if(p.k==='flash'){x.save();x.globalCompositeOperation='lighter';x.translate(p.x,p.y);x.rotate(p.a);const r=p.r*(1-q*.4),al=1-q;
+      const g=x.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,`rgba(255,250,225,${al})`);g.addColorStop(.25,`rgba(255,205,90,${al*.9})`);g.addColorStop(.6,`rgba(255,110,20,${al*.45})`);g.addColorStop(1,'rgba(255,60,0,0)');x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,6.28);x.fill();
+      x.fillStyle=`rgba(255,220,140,${al*.8})`;for(let k=0;k<p.n;k++){x.rotate(6.28/p.n+.4);const L=r*rand(1.6,2.6);x.beginPath();x.moveTo(0,-r*.12);x.lineTo(L,0);x.lineTo(0,r*.12);x.fill()}x.restore()}
+    else if(p.k==='brass'){p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.va*dt;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.globalAlpha=q>.8?(1-q)*5:1;
+      x.fillStyle='#b8893a';x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.fillStyle='#e9c76a';x.fillRect(-p.w/2,-p.h/2,p.w,p.h*.4);x.fillStyle='#7a5520';x.fillRect(p.w/2-p.h*.5,-p.h/2,p.h*.5,p.h);x.restore()}
+    else{p.x+=p.vx*dt;p.y+=p.vy*dt;const r=p.r0+(p.r1-p.r0)*Math.sqrt(q);x.fillStyle=`rgba(190,185,175,${(1-q)*.22})`;x.beginPath();x.arc(p.x,p.y,r,0,6.28);x.fill()}
+  }
 }
 
 /* ---------- versus: two phones, one house ---------- */
@@ -1012,11 +1109,11 @@ function onState(d){
 }
 function onShot(d){
   if(!ac||!synced||!Array.isArray(d))return;_w.set(+d[0],+d[1],+d[2]);fromW(_w,_q);
-  const p=panner(_q,0);p.rolloffFactor=.5;(d[3]?sfxSmg:sfxShot)(p);setTimeout(()=>{try{p.disconnect()}catch(e){}},1500);
+  const p=panner(_q,0);p.rolloffFactor=.5;(SFX_SHOT[d[3]|0]||sfxShot)(p);setTimeout(()=>{try{p.disconnect()}catch(e){}},1500);
 }
 function onHit(d){
   if(phase!=='hunt'||me.down>0||me.inv>0||!d)return;
-  hp-=d.head?2:1;drawHud();sfxHurt();vib(d.head?[150,60,250]:[120,60,220]);
+  hp-=d.dmg?clamp(d.dmg|0,1,3):(d.head?2:1);drawHud();sfxHurt();vib(d.head?[150,60,250]:[120,60,220]);
   const h=$('hurt');h.style.transition='none';h.style.opacity=1;requestAnimationFrame(()=>{h.style.transition='opacity .7s';h.style.opacity=0});
   if(hp<=0)meDown();else{say(d.head?'Headshot! Move!':`${foe.name} hit you. Take cover!`,1.5);sendState()}
 }
@@ -1119,8 +1216,8 @@ function foeHitTest(ray){
 }
 function vsFire(ray,G){
   const h=foeHitTest(ray);
-  if(h){net.hit({head:h.head});me.hits++;addCash(5);runCash+=5;sfxHit();const hm=$('hitm');hm.textContent=h.head?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);puff(ray.at(h.t,new THREE.Vector3()))}
-  if(net&&peerId){toW(head.pos,_w);net.shot([r3(_w.x),r3(_w.y),r3(_w.z),G.auto?1:0])}
+  if(h){net.hit({head:h.head,dmg:h.head?G.hdmg:G.dmg});me.hits++;addCash(5);runCash+=5;sfxHit();const hm=$('hitm');hm.textContent=h.head?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);puff(ray.at(h.t,new THREE.Vector3()))}
+  if(net&&peerId){toW(head.pos,_w);net.shot([r3(_w.x),r3(_w.y),r3(_w.z),G.sfx])}
 }
 function updVersus(dt){
   updDread(dt,foe.seen&&!foe.down?flat(foe.pos,head.pos):99);
@@ -1139,7 +1236,7 @@ function updVsLoop(dt){
 /* ---------- loop ---------- */
 let lastLoop=0;
 function loop(time,frame){
-  lastLoop=performance.now();const dt=Math.min(clock.getDelta(),.1);
+  lastLoop=performance.now();const dt=Math.min(clock.getDelta(),.1)*(SIM?(window.__ts??1):1); // __ts: slow-motion for checking animations in the demo
   if(frame){const vp=frame.getViewerPose(ref);if(vp){const p=vp.transform.position,o=vp.transform.orientation;head.pos.set(p.x,p.y,p.z);head.quat.set(o.x,o.y,o.z,o.w);if(hasDepth&&vp.views[0])updDepth(frame,vp.views[0])}if(phase==='scan')collect(frame);roomWalked()}
   else if(SIM){simMove(dt);head.pos.copy(camera.position);head.quat.copy(camera.quaternion);simDepth();roomWalked()}
   drawWalls(dt,phase==='scan'||MAPDBG);if(phase==='scan'){scanUiT-=dt;if(scanUiT<=0){scanUiT=.5;$('wcnt').textContent=tallCount();$('area').textContent=mappedArea().toFixed(1)}}
@@ -1152,7 +1249,7 @@ function loop(time,frame){
   if(phase==='hunt')updHunt(dt);
   for(const e of [...enemies])if(e.state==='dying'&&phase!=='hunt')updEnemy(e,dt);
   if(trigger&&GUNS[gunId].auto&&phase==='hunt'){autoT-=dt;while(autoT<=0&&trigger){fire();autoT+=GUNS[gunId].rate}}
-  updFx(dt);swayGun(dt);
+  updFx(dt);swayGun(dt);updFx2d(dt);
   renderer.render(scene,camera);
 }
 
