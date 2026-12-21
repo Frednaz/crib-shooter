@@ -86,6 +86,8 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .panel .sub{color:var(--mute);font-size:3.6cqw;margin:0 0 2cqw}
 #scanTxt{color:#ffcf4d;font-weight:600}
 #hunt:not(.ready){background:rgba(255,255,255,.14)}
+#coach{position:absolute;left:5cqw;right:5cqw;top:calc(env(safe-area-inset-top) + 46cqw);background:rgba(10,11,13,.82);border-left:1.2cqw solid #ffcf4d;border-radius:3cqw;padding:3cqw 4cqw;font:600 4cqw/1.35 Barlow,sans-serif;color:#fff;opacity:0;transition:opacity .35s;pointer-events:none;text-align:left}
+#coach b{display:block;font:800 2.9cqw/1 Barlow,sans-serif;letter-spacing:.16em;color:#ffcf4d;margin-bottom:1.4cqw}
 #hitm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);margin-top:-15cqw;font:900 6cqw/1 "Big Shoulders Display",sans-serif;color:var(--red);text-shadow:0 1px 3px #000;opacity:0;transition:opacity .2s;pointer-events:none}
 .rb{position:absolute;border-radius:50%;border:.8cqw solid rgba(255,255,255,.85);color:#fff;font:800 4.4cqw/1 "Big Shoulders Display",sans-serif;letter-spacing:.05em;display:flex;align-items:center;justify-content:center;padding:0}
 .rb:active{transform:scale(.93)}
@@ -218,6 +220,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="vs" hidden><div class="in">
   <header><h2>VERSUS</h2><button id="vsClose" type="button">Back</button></header>
   <p>Hunt a friend in your own place. You each open Crib Shooter on your own phone. One of you creates a game, the other joins with the code or the invite link. Then you stand together, hold the phones together and tap SYNC, split up, and hunt. First to 5 takedowns wins.</p>
+  <p class="note" id="vsMe" style="margin:0 0 10px"></p>
   <div id="vsHome">
     <button class="big" id="vsCreate" type="button">CREATE A GAME</button>
     <p class="or">or join your friend's game</p>
@@ -243,6 +246,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="msg"></div>
   <div id="combo"></div>
   <div id="banner"><b id="banH"></b><span id="banS"></span></div>
+  <div id="coach"><b id="coachH"></b><span id="coachP"></span></div>
   <div id="hitm">HIT</div>
   <div id="count"></div>
   <div id="down"><b>TAKEN OUT</b><span id="downN"></span><span id="downT"></span></div>
@@ -433,6 +437,18 @@ function summaryHtml(cells,xpFrom){
   <div class="xp"><div class="xl"><span>LEVEL ${L} · ${rankName(L)}${runLevelUp?' · <b>LEVEL UP!</b>':''}</span><b>+${runXp} XP</b></div><div class="bar"><i id="ovBar" style="width:${(100*from/need).toFixed(1)}%"></i></div></div>
   ${runMissions.map(m=>`<p class="mdone">✓ Mission done: ${m.text} (+${fmt(m.reward)})</p>`).join('')}`;
 }
+/* first-hunt coach: three prompts, each tied to the moment it matters, shown once */
+let coachStep=-1,coachT=0;
+const COACH=[['LISTEN','Headphones on? They give themselves away first: breathing, a creak. Turn toward the sound.'],
+  ['THERE HE IS','Hold the red sight on him and tap FIRE. Heads count double.'],
+  ['KEEP MOVING','Swipe down anywhere to reload. Don’t stand still: they come from behind too.']];
+function coach(i,secs=6){
+  if(save.coach||i<=coachStep)return;coachStep=i;$('coachH').textContent=COACH[i][0];$('coachP').textContent=COACH[i][1];
+  const c=$('coach');c.style.opacity=1;clearTimeout(coachT);coachT=setTimeout(()=>c.style.opacity=0,secs*1000);sfxBlip();
+  if(i===2){save.coach=true;persist()}
+}
+function coachOff(){clearTimeout(coachT);$('coach').style.opacity=0;if(coachStep>=0&&!save.coach){save.coach=true;persist()}}
+const badge=L=>`LVL ${L} ${rankName(L)}`;
 function animateSummary(){const {into,need}=levelOf(stats.xp);const b=$('ovBar');if(b)requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width=(100*into/need).toFixed(1)+'%'))}
 const SHOP=[
   {id:'pistol',name:'9MM PISTOL',tag:'STARTER',stats:'17-round mag · semi-auto · headshots drop them in one',img:'gun.png'},
@@ -748,7 +764,7 @@ function startSim(){
   addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')trigger=false});
   window.dbg={bodyHidden,freeC,nearWall,findPath,pathLen,findCorners,mappedArea,tallCount,losTall,ROOM,wallCount,findPath,los,spots,pickBurglarSpot,openShop,get save(){return save},addCash,switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp},
     simFrame,simW2L,align,foe,me,doSync,toW,fromW,VSC,get synced(){return synced},get peer(){return peerId},get isHost(){return isHost},get count(){return vsCount},startCount,rotY,yawOf,
-    GUNS,ART,doReload,parts,gameOver,stats,opt,damage,track,addXp,missions,banner,combo,get room(){return room},get lostT(){return lostT},get vsStarted(){return vsStarted},get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
+    GUNS,ART,doReload,parts,gameOver,stats,opt,damage,track,addXp,missions,banner,combo,coach,get coachStep(){return coachStep},get room(){return room},get lostT(){return lostT},get vsStarted(){return vsStarted},get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
   setInterval(()=>{if(performance.now()-lastLoop>150)loop(performance.now(),null)},50); // keep a background tab ticking, for two-tab versus tests
   if(VS)beginVsSync(true);else beginScan();
 }
@@ -982,6 +998,7 @@ function beginHunt(){
   drawHud();show(null);$('hud').classList.remove('hide');gunEl.classList.remove('hide');$('top').classList.remove('hide');
   if(drone)drone.gain.setTargetAtTime(1,ac.currentTime,2);
   nextWave();dayStreak();
+  coachStep=-1;if(!save.coach)setTimeout(()=>{if(phase==='hunt'&&!VS)coach(0,7)},1500);
 }
 function nextWave(){wave++;toSpawn=Math.min(1+wave,8);maxAlive=Math.min(1+Math.floor(wave/2),3);spawnT=2.5;gapT=0;$('wave').textContent='Wave '+wave;say(wave===1?'Something is in here with you. Find it.':`Wave ${wave}. More of them.`,4);track('wave',wave)}
 function drawHud(){
@@ -1076,7 +1093,7 @@ function gameOver(){
   phase='over';for(const e of [...enemies])if(e.state!=='dying'){e.state='dying';e.t=e.kind==='burglar'?2.4:0;e.fell=1}
   $('again').classList.remove('hide');$('rescan').classList.remove('hide');$('rematch').classList.add('hide');
   const best=stats.hunts>0&&(wave>stats.bestWave||score>stats.bestScore);stats.hunts++;stats.bestWave=Math.max(stats.bestWave,wave);stats.bestScore=Math.max(stats.bestScore,score);
-  track('hunts',1);addXp(Math.min(wave,10)*10);persist();combo.n=0;showCombo();
+  track('hunts',1);addXp(Math.min(wave,10)*10);persist();combo.n=0;showCombo();coachOff();
   $('overH').textContent=best?'New record!':stats.hunts===1?'Not bad for a first night':pick(['They got you','Close one','Back to the door']);
   $('stats').innerHTML=`<p class="sub">${best?`Your best hunt yet: wave ${wave}, ${score} points.`:pick(['Shake it off. They are still in there.','Closer every time.','Reload, breathe, go again.'])}</p>`+summaryHtml([[score,'SCORE'],[wave,'WAVE'],[runKills,'DROPPED'],['×'+Math.max(1,runBestCombo),'BEST COMBO']]);
   show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');animateSummary();
@@ -1113,6 +1130,7 @@ function updHunt(dt){
   else{spawnT-=dt;if(toSpawn>0&&alive<maxAlive&&spawnT<=0){if(spawnEnemy())toSpawn--;spawnT=rand(4,8)}
     if(toSpawn===0&&alive===0){gapT=5;say('Catch your breath. More are coming.',4);banner(`WAVE ${wave} CLEARED`,'+50 XP',2.4);sfxWave();addXp(50);vib(60)}}
   if(combo.t>0){combo.t-=dt;if(combo.t<=0){combo.n=0;showCombo()}}
+  if(!save.coach&&coachStep===0&&enemies.some(e=>e.g.visible&&e.state!=='lurk'&&e.state!=='dying'))coach(1,6);
   for(const e of [...enemies])updEnemy(e,dt);
   let near=99;for(const e of enemies)if(e.state!=='dying')near=Math.min(near,flat(e.g.position,head.pos)-(e.state==='lurk'?0:1));
   updDread(dt,near);
@@ -1127,6 +1145,7 @@ function updHunt(dt){
 function fire(){
   if(phase!=='hunt'||reloading||me.down>0)return;
   if(mag===0){trigger=false;sfxDry();say('Empty. Reload!',1.5);doReload();return}
+  if(mag===1&&coachStep>=0&&coachStep<2)coach(2,7);
   const G=GUNS[gunId];mag--;drawHud();SFX_SHOT[G.sfx]();kick=Math.min(1.2,kick+G.kick);kickRoll=rand(-1,1);vib(G.vib);
   slideK=1;fxFlash(G);fxCasing(G);fxSmoke(G);
   ret.classList.add('pulse');setTimeout(()=>ret.classList.remove('pulse'),90);
@@ -1148,7 +1167,7 @@ function damage(e,hs){
     runBestCombo=Math.max(runBestCombo,combo.n);stats.bestCombo=Math.max(stats.bestCombo,combo.n);if(combo.n>=2)track('combo',combo.n);
     score+=pts;stats.kills++;runKills++;if(hs){stats.headshots++;runHeads++;track('heads',1)}track('kills',1);
     const cash=(hs?15:10)+(combo.n>=3?5:0);addCash(cash);runCash+=cash;addXp(hs?15:10);
-    pop(`+${pts}${mult>1?' ×'+mult:''}`,hs?'#ffcf4d':'#fff');say(pick(combo.n>=3?['On fire!','Unstoppable.','Keep it rolling!']:['Got him.','He’s down.','One less.']),1.5);drawHud();vib([30,20,60])}
+    pop(`+${pts}${mult>1?' ×'+mult:''}`,hs?'#ffcf4d':'#fff');if(coachStep===1)setTimeout(()=>coach(2,7),900);say(pick(combo.n>=3?['On fire!','Unstoppable.','Keep it rolling!']:['Got him.','He’s down.','One less.']),1.5);drawHud();vib([30,20,60])}
   else{const dx=e.g.position.x-head.pos.x,dz=e.g.position.z-head.pos.z,l=Math.hypot(dx,dz)||1;e.g.position.x+=dx/l*.2;e.g.position.z+=dz/l*.2;e.pause=.5;if(e.kind==='burglar'){if(e.state==='notice')e.noticeT=0;playAnim(e,'hit',.08);e.hitT=.6}}
 }
 // Reload: the gun tilts in toward you, the empty magazine drops out of the grip, a fresh one goes in,
@@ -1236,7 +1255,7 @@ function dirFromW(d,o=new THREE.Vector3()){if(isHost||!align.ok)return o.copy(d)
 const yawOf=f=>Math.atan2(-f.x,-f.z),r3=v=>Math.round(v*1000)/1000;
 const CODE_AB='ABCDEFGHJKLMNPQRSTUVWXYZ',newCode=()=>Array.from({length:4},()=>CODE_AB[Math.floor(Math.random()*CODE_AB.length)]).join('');
 function vsStat(t,on){$('vsStat').innerHTML=`<span class="dot${on?' on':''}"></span>${t}`}
-function openVs(){$('vs').hidden=false;$('vsHome').classList.toggle('hide',!!room);$('vsRoom').classList.toggle('hide',!room);$('codeIn').value=''}
+function openVs(){$('vs').hidden=false;$('vsHome').classList.toggle('hide',!!room);$('vsRoom').classList.toggle('hide',!room);$('codeIn').value='';$('vsMe').textContent=`You play as ${save.name} · ${badge(levelOf(stats.xp).L)}. Change your callsign in Settings.`}
 async function vsConnect(code,host){
   if(room)return;isHost=host;vsCode=code;VS=true;
   $('vsHome').classList.add('hide');$('vsRoom').classList.remove('hide');$('codeShow').textContent=code;$('vsShare').classList.toggle('hide',!host);
@@ -1269,7 +1288,7 @@ async function vsConnect(code,host){
 function sayLost(){say(`Lost ${foe.name}. Waiting ${Math.ceil(lostT)} s for them to rejoin with code ${vsCode}…`,0)}
 function vsLeave(){clearTimeout(vsHintT);if(room){try{(room.leave||room.destroy||(()=>{})).call(room)}catch(e){}}room=null;net=null;peerId=null;VS=false;synced=false;align.ok=false;foe.seen=false;lostT=0}
 // yours = their score as we count it, so a player who dropped out and rejoined gets it back
-function myState(){return{name:me.name,hp,kills:me.kills,down:me.down>0,gun:gunId,yours:foe.kills,started:vsStarted}}
+function myState(){return{name:me.name,hp,kills:me.kills,down:me.down>0,gun:gunId,yours:foe.kills,started:vsStarted,lvl:levelOf(stats.xp).L}}
 function sendState(){if(net&&peerId)net.state(myState())}
 function sendPose(){toW(head.pos,_w);dirToW(head.fwd,_q);net.pose([r3(_w.x),r3(_w.y),r3(_w.z),r3(_q.x),r3(_q.y),r3(_q.z)])}
 function onPose(d){
@@ -1281,9 +1300,11 @@ function onPose(d){
 }
 function onState(d){
   if(!d||typeof d!=='object')return;
-  foe.name=cleanName(d.name)||'FRIEND';if(foe.name===me.name)foe.name+=' 2';foe.hp=+d.hp||0;if(GUNS[d.gun])foe.gun=d.gun;
+  foe.name=cleanName(d.name)||'FRIEND';if(foe.name===me.name)foe.name+=' 2';foe.hp=+d.hp||0;if(GUNS[d.gun])foe.gun=d.gun;foe.lvl=clamp(d.lvl|0,1,99)||1;
+  if(ov.hidden&&peerId)vsStat(`${foe.name} is in · ${badge(foe.lvl)}`,true);
   const k=d.kills|0;if(k>foe.kills){foe.kills=k;drawHud()} // scores only climb inside a match; a rematch resets both locally
   if(d.started&&!vsStarted&&(d.yours|0)>=0&&(d.yours|0)>me.kills){me.kills=d.yours|0;vsStarted=true;drawHud()} // we rejoined a running match
+  if(!d.down&&foe.down)foe.safeT=3; // they just got up: invulnerable for 3 s, so hits on them do not count
   if(d.down&&!foe.down){ // they just went down: that was our takedown
     foe.down=true;
     if(phase==='hunt'){me.kills++;addCash(25);runCash+=25;addXp(25);pop('TAKEDOWN','#ffcf4d');const left=VSC.toWin-me.kills;say(left>0?`${foe.name} is down. ${left} more.`:`${foe.name} is down.`,2.5);vib([30,20,60]);sfxDie(foe.pos);drawHud();sendState();if(me.kills>=VSC.toWin)vsEnd(true)}
@@ -1353,7 +1374,7 @@ function startCount(secs,fromSync,reset){
   drawHud();say(fromSync?'Synced. Split up and hide!':'Rematch. Get ready!',4);sfxBlip();vib([20,40,20]);
 }
 function vsBegin(){
-  phase='hunt';vsStarted=true;me.inv=2;dread=0;
+  phase='hunt';vsStarted=true;me.inv=2;foe.safeT=2;dread=0;
   show(null);$('hud').classList.remove('hide');gunEl.classList.remove('hide');$('top').classList.remove('hide');$('resync').classList.remove('hide');$('count').style.opacity=0;
   if(!foe.g)makeFoe();
   if(drone)drone.gain.setTargetAtTime(1,ac.currentTime,2);
@@ -1363,7 +1384,7 @@ function vsEnd(win){
   phase='over';trigger=false;me.down=0;$('down').style.opacity=0;$('count').style.opacity=0;
   $('overH').textContent=win===null?'Game over':win?'You win':'You lose';
   if(win===true){stats.wins++;addXp(150);track('vsWin',1)}else if(win===false){stats.losses++;addXp(40)}persist();
-  $('stats').innerHTML=win===null?`<p class="sub">${foe.name} disconnected.</p>`:`<p class="sub">${win?pick(['Clean sweep of your own place.',`${foe.name} never stood a chance.`]):pick([`${foe.name} knows the house too well. Rematch?`,'Next one is yours.'])}</p>`+summaryHtml([[me.kills,'TAKEDOWNS'],[foe.kills,'THEIRS'],[me.hits,'HITS'],[foe.name.slice(0,6),'VS']]);
+  $('stats').innerHTML=win===null?`<p class="sub">${foe.name} disconnected.</p>`:`<p class="sub">${win?pick(['Clean sweep of your own place.',`${foe.name} never stood a chance.`]):pick([`${foe.name} knows the house too well. Rematch?`,'Next one is yours.'])} ${foe.name} is ${badge(foe.lvl||1)}; you are ${badge(levelOf(stats.xp).L)}.</p>`+summaryHtml([[me.kills,'TAKEDOWNS'],[foe.kills,'THEIRS'],[me.hits,'HITS'],['L'+(foe.lvl||1),foe.name.slice(0,10)]]);
   $('again').classList.add('hide');$('rescan').classList.add('hide');$('rematch').classList.toggle('hide',win===null);
   show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');$('resync').classList.add('hide');animateSummary();
   if(drone)drone.gain.setTargetAtTime(0,ac.currentTime,1);
@@ -1375,17 +1396,19 @@ function makeFoe(){
   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.24,.75,4,12),mat);body.position.y=-.72;g.add(body);
   g.add(new THREE.Mesh(new THREE.SphereGeometry(.15,16,12),mat));
   const ring=new THREE.Mesh(new THREE.RingGeometry(.3,.36,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xff2a1f,transparent:true,opacity:.7,depthWrite:false}));ring.position.y=-1.55;g.add(ring);
-  const c=document.createElement('canvas');c.width=256;c.height=64;foe.tagCtx=c.getContext('2d');foe.tagTex=new THREE.CanvasTexture(c);
-  const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:foe.tagTex,transparent:true,depthWrite:false}));tag.scale.set(.6,.15,1);tag.position.y=.38;g.add(tag);
+  const c=document.createElement('canvas');c.width=256;c.height=88;foe.tagCtx=c.getContext('2d');foe.tagTex=new THREE.CanvasTexture(c);
+  const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:foe.tagTex,transparent:true,depthWrite:false}));tag.scale.set(.6,.206,1);tag.position.y=.4;g.add(tag);
   // hit volumes, relative to the head: generous, because the sync is never perfect
   foe.hit=[{o:new THREE.Vector3(0,-.5,0),r:.36},{o:new THREE.Vector3(0,-1,0),r:.32},{o:new THREE.Vector3(0,0,0),r:.22,head:true}];
   foe.g=g;g.visible=false;scene.add(g);updFoeTag();
 }
 function updFoeTag(){
-  if(!foe.tagCtx)return;const x=foe.tagCtx;x.clearRect(0,0,256,64);x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.roundRect(8,8,240,48,12);x.fill();
-  x.fillStyle=foe.down?'#888':'#ff2a1f';x.font='900 30px "Big Shoulders Display",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((foe.down?'DOWN · ':'')+foe.name,128,33);foe.tagTex.needsUpdate=true;
+  if(!foe.tagCtx)return;const x=foe.tagCtx;x.clearRect(0,0,256,88);x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.roundRect(8,6,240,76,12);x.fill();
+  x.textAlign='center';x.textBaseline='middle';x.fillStyle=foe.down?'#888':'#ff2a1f';x.font='900 30px "Big Shoulders Display",sans-serif';x.fillText((foe.down?'DOWN · ':'')+foe.name,128,30);
+  x.fillStyle='#ffcf4d';x.font='700 15px Barlow,sans-serif';x.fillText(badge(foe.lvl||1),128,62);foe.tagTex.needsUpdate=true;
 }
 function updFoe(dt){
+  if(foe.safeT>0)foe.safeT-=dt;
   if(!foe.g)return;
   foe.g.visible=foe.seen&&(phase==='hunt'||phase==='over');if(!foe.seen)return;
   foe.pos.lerp(foe.tgt,Math.min(1,dt*12));
@@ -1407,7 +1430,7 @@ function foeHitTest(ray){
 }
 function vsFire(ray,G){
   const h=foeHitTest(ray);
-  if(h){net.hit({head:h.head,dmg:h.head?G.hdmg:G.dmg});me.hits++;addCash(5);runCash+=5;addXp(5);track('vsHits',1);sfxHit();const hm=$('hitm');hm.textContent=h.head?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);puff(ray.at(h.t,new THREE.Vector3()))}
+  if(h&&!foe.down&&!(foe.safeT>0)){net.hit({head:h.head,dmg:h.head?G.hdmg:G.dmg});me.hits++;addCash(5);runCash+=5;addXp(5);track('vsHits',1);sfxHit();const hm=$('hitm');hm.textContent=h.head?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);puff(ray.at(h.t,new THREE.Vector3()))}
   if(net&&peerId){toW(head.pos,_w);net.shot([r3(_w.x),r3(_w.y),r3(_w.z),G.sfx])}
 }
 function updVersus(dt){
