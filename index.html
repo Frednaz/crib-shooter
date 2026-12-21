@@ -25,6 +25,10 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #home ul{margin:0 0 18px;padding-left:18px;color:var(--mute);font-size:14px}
 #play{width:100%;min-height:58px;border:0;border-radius:14px;background:var(--red);color:#fff;font:800 24px/1 "Big Shoulders Display",sans-serif;letter-spacing:.04em}
 #play:disabled{opacity:.45}
+#row{display:flex;gap:10px}
+#row>button{flex:1}
+#vsBtn{width:100%;min-height:50px;margin-top:10px;border:1px solid rgba(255,42,31,.7);border-radius:14px;background:rgba(255,42,31,.16);color:#fff;font:800 20px/1 "Big Shoulders Display",sans-serif;letter-spacing:.05em}
+#vsBtn small{display:block;font:600 10px/1 Barlow,sans-serif;letter-spacing:.1em;color:#ffb3ad;margin-top:5px}
 #status{margin:12px 0 0;font-size:14px;color:var(--mute);min-height:1.5em}
 #home a{color:var(--ink)}
 /* game overlay */
@@ -68,7 +72,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #shop .in{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 24px)}
 #shop header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 #shop h2{margin:0;font:900 44px/1 "Big Shoulders Display",sans-serif}
-#shop header button{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:99px;padding:8px 16px;font:600 15px/1 Barlow}
+#shop header button,#vs header button{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:99px;padding:8px 16px;font:600 15px/1 Barlow}
 #shop .bal{margin:0 0 16px;color:var(--mute);font-size:15px}
 #shop .bal .cash{font-size:22px}
 .card{display:flex;gap:14px;align-items:stretch;background:#16171a;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px;margin-bottom:12px}
@@ -84,8 +88,32 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .card .act button.cashbuy{background:#2a2b30;color:#ffcf4d}
 .card .act button:disabled{opacity:.4}
 .card .owned{font:800 17px/42px "Big Shoulders Display";letter-spacing:.06em;color:#7fd17f}
-#shop .note{font-size:12px;color:#77726a;margin:14px 2px 0}
-#shop .note button{background:none;border:0;color:#9a948b;text-decoration:underline;font-size:12px;padding:0}
+.note{font-size:12px;color:#77726a;margin:14px 2px 0}
+.note button{background:none;border:0;color:#9a948b;text-decoration:underline;font-size:12px;padding:0}
+/* versus lobby */
+#vs{position:fixed;inset:0;z-index:50;background:#0b0c0e;overflow:auto;-webkit-overflow-scrolling:touch;font-family:Barlow,system-ui,sans-serif;color:var(--ink)}
+#vs .in{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+#vs header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#vs h2{margin:0;font:900 44px/1 "Big Shoulders Display",sans-serif}
+#vs p{color:#d6cfc4;font-size:15px;margin:0 0 12px}
+#vs .big{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--red);color:#fff;font:800 22px/1 "Big Shoulders Display",sans-serif;letter-spacing:.04em;margin-top:10px}
+#vs .big.sec{background:rgba(255,255,255,.12)}
+#vs .big:disabled{opacity:.4}
+#codeBox{display:flex;gap:8px;margin-top:14px}
+#codeIn{flex:1;min-width:0;border:1px solid rgba(255,255,255,.3);border-radius:14px;background:#16171a;color:#fff;font:800 28px/1 "Big Shoulders Display",sans-serif;letter-spacing:.3em;text-align:center;text-transform:uppercase;padding:12px 0 12px .3em;outline:none}
+#codeIn:focus{border-color:var(--red)}
+#codeBox .big{margin:0;flex:none;width:auto;padding:0 26px}
+#codeShow{font:900 76px/1 "Big Shoulders Display",sans-serif;letter-spacing:.22em;text-align:center;color:#ffcf4d;margin:22px 0 4px;padding-left:.22em}
+#vsStat{min-height:1.5em;color:var(--mute)!important;font-size:14px!important;margin:14px 0 0!important}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#555;margin-right:7px;vertical-align:middle}.dot.on{background:#7fd17f;box-shadow:0 0 8px #7fd17f}
+.or{text-align:center;color:#77726a;font-size:13px;margin:14px 0 2px}
+/* versus match */
+#vsTop{display:flex;gap:2.5cqw;align-items:baseline}#vsTop b{color:#ffcf4d}#vsTop small{font-size:3.2cqw;color:var(--mute)}
+#count{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);font:900 34cqw/1 "Big Shoulders Display",sans-serif;color:#fff;text-shadow:0 2px 14px #000;pointer-events:none;opacity:0}
+#down{position:absolute;inset:0;pointer-events:none;background:rgba(10,10,12,.88);opacity:0;transition:opacity .35s;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:8cqw}
+#down b{font:900 13cqw/1 "Big Shoulders Display",sans-serif;color:var(--red)}
+#down span{display:block;font:600 4.6cqw/1.35 Barlow,sans-serif;color:#d6cfc4;margin-top:3cqw}
+#resync{position:absolute;top:calc(env(safe-area-inset-top) + 13cqw);left:4cqw;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.4);color:#fff;border-radius:99px;font:600 3.4cqw/1 Barlow;padding:2cqw 3.5cqw}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 30px);transform:translateX(-50%);z-index:60;background:#f2ece2;color:#111;border-radius:12px;padding:12px 16px;font:600 14px/1.35 Barlow;max-width:88vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;transition:opacity .25s;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#rel.need{animation:none}}
 </style>
@@ -93,14 +121,17 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 <body>
 <section id="home"><div class="in">
   <h1>CRIB<br><b>SHOOTER</b></h1>
-  <p>Your apartment is the level. Scan your rooms, then hunt what hides in them. Aim by moving your phone; the red sight is where every shot lands.</p>
+  <p>Your apartment is the level. Hunt the burglars hiding round your corners, or hunt a friend with their own phone. Aim by moving your phone; the red sight is where every shot lands.</p>
   <ul>
     <li>Android phone with Chrome and Google Play Services for AR</li>
     <li>Best with headphones, lights dimmed, sound on</li>
     <li>Clear the floor first and keep your eyes up when you walk</li>
   </ul>
   <button id="play" type="button" disabled>Checking your phone…</button>
-  <button id="shopBtn" type="button">GUN SHOP <span class="cash" id="homeCash">$0</span></button>
+  <div id="row">
+    <button id="vsBtn" type="button">VERSUS<small>1 V 1 WITH A FRIEND</small></button>
+    <button id="shopBtn" type="button">GUN SHOP <span class="cash" id="homeCash">$0</span></button>
+  </div>
   <div id="status"></div>
   <p style="font-size:13px;color:#8a847b;margin-top:10px">On a computer? <a href="?sim">Try the desktop demo</a> (drag to look, WASD to walk, space to fire, R to reload, Q to switch guns).</p>
 </div></section>
@@ -111,16 +142,35 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="cards"></div>
   <p class="note">Test version: tapping a price unlocks the gun for free. Real payments arrive with the Play Store app. <button id="shopReset" type="button">Reset shop</button></p>
 </div></div>
+<div id="vs" hidden><div class="in">
+  <header><h2>VERSUS</h2><button id="vsClose" type="button">Back</button></header>
+  <p>Hunt a friend in your own place. You each open Crib Shooter on your own phone. One of you creates a game, the other types in the code. Then you stand together, hold the phones together and tap SYNC, split up, and hunt. First to 5 takedowns wins.</p>
+  <div id="vsHome">
+    <button class="big" id="vsCreate" type="button">CREATE A GAME</button>
+    <p class="or">or join your friend's game</p>
+    <div id="codeBox"><input id="codeIn" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Game code"><button class="big sec" id="vsJoin" type="button">JOIN</button></div>
+  </div>
+  <div id="vsRoom" class="hide">
+    <div id="codeShow">····</div>
+    <p id="codeHint" style="text-align:center">Your friend types this code</p>
+    <p id="vsStat"><span class="dot"></span>Connecting…</p>
+    <button class="big" id="vsEnter" type="button" disabled>WAITING FOR FRIEND…</button>
+    <p class="note">You will hear your friend's shots and footsteps from where they really are. A faint red outline shows where the game thinks they stand; if it drifts off them, you can both tap RE-SYNC.</p>
+  </div>
+</div></div>
 <div id="toast"></div>
 <div id="ov" hidden>
   <div id="vig"></div>
   <svg id="ret" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="13" fill="none" stroke="#ff2a1f" stroke-width="2.6"/><g stroke="#ff2a1f" stroke-width="2.6"><line x1="30" y1="6" x2="30" y2="24"/><line x1="30" y1="36" x2="30" y2="54"/><line x1="6" y1="30" x2="24" y2="30"/><line x1="36" y1="30" x2="54" y2="30"/></g></svg>
   <div id="gun" class="hide"><img id="gunImg" src="gun.png" alt=""><div id="flash"></div></div>
   <div id="hurt"></div>
-  <div id="top" class="hide"><div id="hp"><i></i><i></i><i></i></div><span id="wave">Wave 1</span><span id="score">0</span></div>
+  <div id="top" class="hide"><div id="hp"><i></i><i></i><i></i></div><span id="wave">Wave 1</span><span id="score">0</span><span id="vsTop" class="hide"><small>YOU</small><b id="myK">0</b>–<span id="foeK">0</span><small id="foeNm">THEM</small></span></div>
   <div id="msg"></div>
   <div id="hitm">HIT</div>
+  <div id="count"></div>
+  <div id="down"><b>TAKEN OUT</b><span id="downN"></span><span id="downT"></span></div>
   <button id="exit" class="ui" type="button">Exit</button>
+  <button id="resync" class="ui hide" type="button">Re-sync</button>
   <div id="hud" class="hide">
     <button id="fire" class="rb ui" type="button">FIRE</button>
     <button id="rel" class="rb ui" type="button">RELOAD</button>
@@ -134,16 +184,23 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
     <p>of floor mapped, <span id="wcnt">0</span> wall points. Walk every room and doorway; the bad guys hide around the corners it finds.</p>
     <button id="hunt" type="button">Start the hunt</button>
   </div>
+  <div id="vsync" class="panel ui hide">
+    <h2>Sync up</h2>
+    <p>Stand next to your friend. Hold the two phones together, screens facing the same way, and both tap SYNC. Hold still until it says you're synced.</p>
+    <p id="syncStat" style="color:var(--mute)"></p>
+    <button id="sync" type="button">SYNC</button>
+  </div>
   <div id="over" class="panel ui hide">
-    <h2>They got you</h2>
+    <h2 id="overH">They got you</h2>
     <p id="stats"></p>
     <button id="again" type="button">Play again</button>
+    <button id="rematch" class="hide" type="button">Rematch</button>
     <button id="rescan" class="sec" type="button">Scan again</button>
     <button id="overShop" class="sec" type="button">Gun shop</button>
   </div>
 </div>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","trystero":"https://cdn.jsdelivr.net/npm/@trystero-p2p/nostr@0.27.0/+esm"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -243,19 +300,20 @@ function listener(){
   else{l.setPosition(p.x,p.y,p.z);l.setOrientation(f.x,f.y,f.z,u.x,u.y,u.z)}
 }
 function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
-function sfxShot(){if(!ac)return;const t=ac.currentTime,out=ac.createGain();out.gain.value=.9;out.connect(master);out.connect(verb);
+// dst: an optional panner, so a friend's shot in versus comes from where they stand
+function sfxShot(dst){if(!ac)return;const t=ac.currentTime,out=ac.createGain();out.gain.value=.9;out.connect(dst||master);if(!dst)out.connect(verb);
   let n=noise(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=1800;g.gain.setValueAtTime(1.6,t);g.gain.exponentialRampToValueAtTime(.001,t+.035);n.connect(f).connect(g).connect(out);n.start(t,Math.random());n.stop(t+.05);
   n=noise();const f2=ac.createBiquadFilter(),ws=ac.createWaveShaper(),g2=ac.createGain();f2.type='lowpass';f2.frequency.setValueAtTime(7000,t);f2.frequency.exponentialRampToValueAtTime(280,t+.2);ws.curve=distCurve;g2.gain.setValueAtTime(1.4,t);g2.gain.exponentialRampToValueAtTime(.001,t+.24);n.connect(f2).connect(ws).connect(g2).connect(out);n.start(t,Math.random());n.stop(t+.28);
   const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(115,t);o.frequency.exponentialRampToValueAtTime(36,t+.13);og.gain.setValueAtTime(1.6,t);og.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(og).connect(out);o.start(t);o.stop(t+.22);
-  metal(t+.035,2300,.45,.03);metal(t+.065,3400,.3,.02);
-  const ct=t+rand(.38,.55);for(let i=0;i<4;i++)ping(ct+i*rand(.06,.13),rand(5200,7400),.1/(i+1));
+  metal(t+.035,2300,.45,.03,dst);metal(t+.065,3400,.3,.02,dst);
+  if(dst)return;const ct=t+rand(.38,.55);for(let i=0;i<4;i++)ping(ct+i*rand(.06,.13),rand(5200,7400),.1/(i+1));
 }
-function sfxSmg(){if(!ac)return;const t=ac.currentTime,out=ac.createGain();out.gain.value=.75;out.connect(master);out.connect(verb);
+function sfxSmg(dst){if(!ac)return;const t=ac.currentTime,out=ac.createGain();out.gain.value=.75;out.connect(dst||master);if(!dst)out.connect(verb);
   let n=noise(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='highpass';f.frequency.value=2200;g.gain.setValueAtTime(1.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.025);n.connect(f).connect(g).connect(out);n.start(t,Math.random());n.stop(t+.035);
   n=noise();const f2=ac.createBiquadFilter(),ws=ac.createWaveShaper(),g2=ac.createGain();f2.type='lowpass';f2.frequency.setValueAtTime(6000,t);f2.frequency.exponentialRampToValueAtTime(400,t+.09);ws.curve=distCurve;g2.gain.setValueAtTime(1.1,t);g2.gain.exponentialRampToValueAtTime(.001,t+.1);n.connect(f2).connect(ws).connect(g2).connect(out);n.start(t,Math.random());n.stop(t+.12);
   const o=ac.createOscillator(),og=ac.createGain();o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(40,t+.07);og.gain.setValueAtTime(1,t);og.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(og).connect(out);o.start(t);o.stop(t+.11);
-  metal(t+.03,1700+rand(-150,150),.3,.025);
-  if(Math.random()<.35)ping(t+rand(.3,.5),rand(5200,7400),.06);
+  metal(t+.03,1700+rand(-150,150),.3,.025,dst);
+  if(!dst&&Math.random()<.35)ping(t+rand(.3,.5),rand(5200,7400),.06);
 }
 function metal(t,fr,a,d,dest){const n=noise(),bp=ac.createBiquadFilter(),g=ac.createGain();bp.type='bandpass';bp.frequency.value=fr;bp.Q.value=3;g.gain.setValueAtTime(a,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(bp).connect(g).connect(dest||master);n.start(t,Math.random());n.stop(t+d+.03)}
 function ping(t,fr,a){for(const m of [1,1.47,2.09]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr*m*.55;g.gain.setValueAtTime(a/m,t);g.gain.exponentialRampToValueAtTime(.0005,t+.2);o.connect(g).connect(master);o.start(t);o.stop(t+.22)}}
@@ -418,7 +476,7 @@ function initThree(){
   addEventListener('resize',()=>{layoutGun();if(renderer.xr.isPresenting)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
   renderer.setAnimationLoop(loop);
 }
-function showGame(){$('home').classList.add('hide');ov.hidden=false;layoutGun()}
+function showGame(){$('home').classList.add('hide');$('vs').hidden=true;ov.hidden=false;layoutGun()}
 function layoutGun(){
   const W=ov.clientWidth||innerWidth,H=ov.clientHeight||innerHeight;
   gunK=Math.max(1,(H/2+.03*W)/(.9987*W));const k=gunK;
@@ -446,29 +504,39 @@ async function startAR(){
   }
   s.addEventListener('end',()=>location.reload());
   setTimeout(layoutGun,300);
-  beginScan();
+  if(VS)beginVsSync(true);else beginScan();
 }
 
 /* ---------- desktop demo ---------- */
 const keys={};let look={yaw:0,pitch:0};
+// ?frame=1 puts this tab's local frame somewhere else in the room, the way a second phone's would be:
+// the room is drawn rotated and shifted, and SYNC has to find that offset.
+const simFrame=new URLSearchParams(location.search).has('frame')?{yaw:.7,tx:2,ty:.3,tz:-1}:null;
+function simW2L(x,y,z){if(!simFrame)return new THREE.Vector3(x,y,z);const [a,b]=rotY(x-simFrame.tx,z-simFrame.tz,-simFrame.yaw);return new THREE.Vector3(a,y-simFrame.ty,b)}
 function startSim(){
+  if(renderer)return;
   initAudio();initThree();showGame();
   scene.background=new THREE.Color(0x4a4744);scene.fog=new THREE.Fog(0x4a4744,6,18);scene.add(new THREE.AmbientLight(0xffffff,1.2));
-  const fl=new THREE.Mesh(new THREE.PlaneGeometry(30,30).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x6b5a48,roughness:1}));scene.add(fl);
-  const grid=new THREE.GridHelper(30,30,0x3a332c,0x3a332c);grid.position.y=.002;scene.add(grid);
+  const root=new THREE.Group();scene.add(root);
+  if(simFrame){root.rotation.y=-simFrame.yaw;const [x,z]=rotY(-simFrame.tx,-simFrame.tz,-simFrame.yaw);root.position.set(x,-simFrame.ty,z)}
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(30,30).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x6b5a48,roughness:1}));root.add(fl);
+  const grid=new THREE.GridHelper(30,30,0x3a332c,0x3a332c);grid.position.y=.002;root.add(grid);
   const furn=[[2,-3,1.6,.45,.9],[-3,-2,1,.75,1],[4,2,2,.5,.9],[-2,3,1.2,.45,2]];
   const wm=new THREE.MeshStandardMaterial({color:0x9a958c,roughness:1});
-  for(const [x,z,w,h,d] of furn){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wm);b.position.set(x,h/2,z);scene.add(b);simSolids.push(b)}
+  for(const [x,z,w,h,d] of furn){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wm);b.position.set(x,h/2,z);root.add(b);simSolids.push(b)}
   simSolids.push(fl);
-  for(const [x,z,w,d] of [[0,-7,14,.2],[0,7,14,.2],[-7,0,.2,14],[7,0,.2,14],[-1.5,-1,.15,3]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,2.5,d),wm);b.position.set(x,1.25,z);scene.add(b);simSolids.push(b)}
-  camera.position.set(0,1.5,1.5);
-  for(let i=0;i<120&&spots.length<22;i++){const x=rand(-6,6),z=rand(-6,6);addSpot(x,0,z,true)}
-  for(const [x,z,w,h] of furn)addSpot(x,h,z,true);
-  floorY=0;
+  for(const [x,z,w,d] of [[0,-7,14,.2],[0,7,14,.2],[-7,0,.2,14],[7,0,.2,14],[-1.5,-1,.15,3]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,2.5,d),wm);b.position.set(x,1.25,z);root.add(b);simSolids.push(b)}
+  root.updateMatrixWorld(true);
+  camera.position.copy(simW2L(0,1.5,VS&&!isHost?2.5:1.5));if(simFrame)look.yaw=-simFrame.yaw;
+  if(!VS){for(let i=0;i<120&&spots.length<22;i++){const x=rand(-6,6),z=rand(-6,6);addSpot(x,0,z,true)}
+    for(const [x,z,w,h] of furn)addSpot(x,h,z,true)}
+  floorY=simFrame?-simFrame.ty:0;
   addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();if(e.repeat)return;if(GUNS[gunId].auto){trigger=true;autoT=0}else fire()}if(e.code==='KeyR')doReload();if(e.code==='KeyQ')switchGun()});
   addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')trigger=false});
-  window.dbg={bodyHidden,freeC,nearWall,findPath,pathLen,findCorners,mappedArea,tallCount,losTall,ROOM,wallCount,findPath,los,spots,pickBurglarSpot,openShop,get save(){return save},addCash,switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp}};
-  beginScan();
+  window.dbg={bodyHidden,freeC,nearWall,findPath,pathLen,findCorners,mappedArea,tallCount,losTall,ROOM,wallCount,findPath,los,spots,pickBurglarSpot,openShop,get save(){return save},addCash,switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp},
+    simFrame,simW2L,align,foe,me,doSync,toW,fromW,VSC,get synced(){return synced},get peer(){return peerId},get isHost(){return isHost},get count(){return vsCount},startCount,rotY,yawOf};
+  setInterval(()=>{if(performance.now()-lastLoop>150)loop(performance.now(),null)},50); // keep a background tab ticking, for two-tab versus tests
+  if(VS)beginVsSync(true);else beginScan();
 }
 function simMove(dt){
   camera.rotation.set(look.pitch,look.yaw,0);
@@ -611,10 +679,11 @@ function updDepth(frame,view){
   let di;try{di=frame.getDepthInformation(view)}catch(e){return}if(!di)return;
   if(!occ)initOcc();
   _pi.fromArray(view.projectionMatrix).invert();_m.fromArray(view.transform.matrix);
-  const pos=occ.geometry.attributes.position,D=new Float32Array(OW*OH),learn=(depthN++%3===0);
+  const pos=occ.geometry.attributes.position,D=new Float32Array(OW*OH),learn=(depthN++%3===0);let aim=0;
   for(let y=0;y<OH;y++)for(let x=0;x<OW;x++){
     const u=(x+.5)/OW,v=(y+.5)/OH,k=y*OW+x;let d=0;try{d=di.getDepthInMeters(u,v)}catch(e){}
     D[k]=d;if(!(d>.1&&d<8))continue;
+    if(x>=OW/2-2&&x<=OW/2+1&&y>=OH/2-2&&y<=OH/2+1)aim=Math.max(aim,d);
     _p.set(u*2-1,1-v*2,.5).applyMatrix4(_pi);
     const dd=d*1.04+.04;_p.multiplyScalar(-dd/_p.z).applyMatrix4(_m);pos.setXYZ(k,_p.x,_p.y,_p.z);
     if(learn&&x%2===0&&y%2===0&&d<6){_p.set(u*2-1,1-v*2,.5).applyMatrix4(_pi);_p.multiplyScalar(-d/_p.z).applyMatrix4(_m);roomPoint(_p.x,_p.y,_p.z,true)}
@@ -627,6 +696,7 @@ function updDepth(frame,view){
     if(ok(b,c,d)){idx.array[n++]=b;idx.array[n++]=c;idx.array[n++]=d}
   }
   occ.geometry.setDrawRange(0,n);pos.needsUpdate=true;idx.needsUpdate=true;occ.visible=true;
+  aimDepth=aim; // farthest real surface seen around the sight: anything the game says is further is behind a wall
 }
 
 /* desktop demo stand-in for the depth sensor: raycast the fake room */
@@ -687,7 +757,7 @@ function beginScan(){
   show('scan');$('hud').classList.add('hide');gunEl.classList.add('hide');$('top').classList.add('hide');$('over').classList.add('hide');
   say(SIM?'Desktop demo: hiding spots are pre-placed.':'Move the phone slowly so it can find the floor.',6);
 }
-function show(id){for(const p of ['scan','over'])$(p).classList.toggle('hide',p!==id)}
+function show(id){for(const p of ['scan','over','vsync'])$(p).classList.toggle('hide',p!==id)}
 
 /* ---------- hunt ---------- */
 function beginHunt(){
@@ -700,7 +770,12 @@ function beginHunt(){
   nextWave();
 }
 function nextWave(){wave++;toSpawn=Math.min(1+wave,8);maxAlive=Math.min(1+Math.floor(wave/2),3);spawnT=2.5;gapT=0;$('wave').textContent='Wave '+wave;say(wave===1?'Something is in here with you. Find it.':`Wave ${wave}. More of them.`,4)}
-function drawHud(){[...$('hp').children].forEach((h,i)=>h.classList.toggle('off',i>=hp));$('score').textContent=score;$('mag').textContent=mag;$('res').textContent=res;$('rel').classList.toggle('need',mag===0&&!reloading);const own=Object.keys(GUNS).filter(owns),o=own[(own.indexOf(gunId)+1)%own.length]||'pistol';$('wpnName').textContent=GUNS[o].name}
+function drawHud(){
+  const hpEl=$('hp'),N=VS?VSC.hp:3;if(hpEl.children.length!==N)hpEl.innerHTML='<i></i>'.repeat(N);
+  [...hpEl.children].forEach((h,i)=>h.classList.toggle('off',i>=hp));
+  $('wave').classList.toggle('hide',VS);$('score').classList.toggle('hide',VS);$('vsTop').classList.toggle('hide',!VS);
+  if(VS){$('myK').textContent=me.kills;$('foeK').textContent=foe.kills;$('foeNm').textContent=foe.name}else $('score').textContent=score;
+  $('mag').textContent=mag;$('res').textContent=res;$('rel').classList.toggle('need',mag===0&&!reloading);const own=Object.keys(GUNS).filter(owns),o=own[(own.indexOf(gunId)+1)%own.length]||'pistol';$('wpnName').textContent=GUNS[o].name}
 function angleTo(v){const d=new THREE.Vector3(v.x-head.pos.x,0,v.z-head.pos.z).normalize(),f=new THREE.Vector3(head.fwd.x,0,head.fwd.z).normalize();return Math.acos(clamp(d.dot(f),-1,1))}
 function pickSpot(min,max,behind,filter){
   let best=null,bs=-1e9;
@@ -785,6 +860,7 @@ function removeEnemy(e){e.spot.busy=false;e.snd.stop();scene.remove(e.g);const i
 function clearEnemies(){for(const e of [...enemies])removeEnemy(e)}
 function gameOver(){
   phase='over';for(const e of [...enemies])if(e.state!=='dying'){e.state='dying';e.t=e.kind==='burglar'?2.4:0;e.fell=1}
+  $('overH').textContent='They got you';$('again').classList.remove('hide');$('rescan').classList.remove('hide');$('rematch').classList.add('hide');
   $('stats').innerHTML=`Score ${score}. You reached wave ${wave}.<br><span class="cash">+${fmt(runCash)}</span> cash earned · total ${fmt(save.cash)}`;show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');
   if(drone)drone.gain.setTargetAtTime(0,ac.currentTime,1);
 }
@@ -807,16 +883,20 @@ function scare(){
   }
   (r<.7?sfxCreak:sfxKnock)(s.pos);
 }
+function updDread(dt,near){
+  const tgt=near<99?clamp((6-near)/5,0,1):0;dread+=(tgt-dread)*Math.min(1,dt*1.5);
+  $('vig').style.opacity=(dread*.85).toFixed(3);
+  if(dread>.12){beatT-=dt;if(beatT<=0){sfxBeat(dread);beatT=1.25-.8*dread;if(dread>.65)vib(15)}}
+}
 function updHunt(dt){
+  if(VS)return updVersus(dt);
   const alive=enemies.filter(e=>e.state!=='dying').length;
   if(gapT>0){gapT-=dt;if(gapT<=0)nextWave()}
   else{spawnT-=dt;if(toSpawn>0&&alive<maxAlive&&spawnT<=0){if(spawnEnemy())toSpawn--;spawnT=rand(4,8)}
     if(toSpawn===0&&alive===0){gapT=5;say('Wave cleared. Catch your breath.',4);vib(60)}}
   for(const e of [...enemies])updEnemy(e,dt);
   let near=99;for(const e of enemies)if(e.state!=='dying')near=Math.min(near,flat(e.g.position,head.pos)-(e.state==='lurk'?0:1));
-  const tgt=near<99?clamp((6-near)/5,0,1):0;dread+=(tgt-dread)*Math.min(1,dt*1.5);
-  $('vig').style.opacity=(dread*.85).toFixed(3);
-  if(dread>.12){beatT-=dt;if(beatT<=0){sfxBeat(dread);beatT=1.25-.8*dread;if(dread>.65)vib(15)}}
+  updDread(dt,near);
   scareT-=dt;if(scareT<=0){scare();scareT=rand(9,20)}
   // sight turns orange over a visible enemy
   let on=false;const ray=new THREE.Ray(head.pos,head.fwd);
@@ -826,7 +906,7 @@ function updHunt(dt){
 
 /* ---------- gun ---------- */
 function fire(){
-  if(phase!=='hunt'||reloading)return;
+  if(phase!=='hunt'||reloading||me.down>0)return;
   if(mag===0){trigger=false;sfxDry();say('Empty. Reload!',1.5);doReload();return}
   const G=GUNS[gunId];mag--;drawHud();(G.auto?sfxSmg:sfxShot)();kick=Math.min(1.2,kick+G.kick);vib(G.vib);
   flashEl.style.opacity=1;setTimeout(()=>flashEl.style.opacity=0,60);
@@ -834,6 +914,7 @@ function fire(){
   for(const e of enemies)if(e.state==='lurk')e.lurk+=4;
   const dir=head.fwd.clone();if(G.spread){dir.x+=rand(-1,1)*G.spread;dir.y+=rand(-1,1)*G.spread;dir.z+=rand(-1,1)*G.spread;dir.normalize()}
   const ray=new THREE.Ray(head.pos.clone(),dir);let best=null,bt=1e9,hs=false;
+  if(VS){vsFire(ray,G);if(mag===0)$('rel').classList.add('need');return}
   for(const e of enemies){if(e.state!=='stalk'&&e.state!=='emerge'&&e.state!=='notice')continue;
     for(const hb of e.hit){const c=hbPos(e,hb);if(ray.distanceSqToPoint(c)<hb.r*hb.r*1.2){const t=c.sub(ray.origin).dot(ray.direction);if(t>0&&(t<bt||(t<bt+.3&&hb.head))){bt=t;best=e;hs=!!hb.head}}}}
   if(best)damage(best,hs);
@@ -860,9 +941,205 @@ function swayGun(dt){
   gunEl.style.transform=`translate(0,${reloadK*45*u}px) rotate(${rot}deg) translate(${push*.41*u}px,${push*.91*u}px)`;
 }
 
+/* ---------- versus: two phones, one house ---------- */
+// Each player runs the game on their own phone. The phones talk directly to each other over WebRTC
+// (Trystero; a public Nostr relay only introduces them, no game server). Everything on the wire is in the
+// host's coordinate frame. The guest learns how its own frame sits in the host's when both players hold
+// their phones together and tap SYNC: same spot, same heading, so the difference between the two poses is the offset.
+const VSQ=new URLSearchParams(location.search).get('vs'); // desktop: ?sim&vs=CODE[&host][&frame=1]
+const VSC={hp:4,toWin:5,downSecs:6,countdown:15,recount:5};
+const NAMES=['VIPER','GHOST','HAWK','WOLF','RAVEN','COBRA','FOX','LYNX','JACKAL','MANTIS'];
+if(!save.name){save.name=pick(NAMES);persist()}
+let VS=false,room=null,net=null,isHost=false,peerId=null,vsCode='',synced=false,vsStarted=false,vsCount=0,netT=0,aimDepth=0;
+const me={name:save.name,kills:0,down:0,inv:0,rematch:false,hits:0};
+const foe={pos:new THREE.Vector3(),tgt:new THREE.Vector3(),fwd:new THREE.Vector3(0,0,-1),hp:VSC.hp,kills:0,down:false,name:'FRIEND',gun:'pistol',lastT:0,speed:0,stepT:0,rematch:false,g:null,hit:[],seen:false};
+const align={yaw:0,tx:0,ty:0,tz:0,ok:false};
+let mySync=null,foeSync=null;
+function rotY(x,z,a){const c=Math.cos(a),s=Math.sin(a);return[x*c+z*s,-x*s+z*c]}
+function toW(p,o=new THREE.Vector3()){if(isHost||!align.ok)return o.copy(p);const [x,z]=rotY(p.x,p.z,align.yaw);return o.set(x+align.tx,p.y+align.ty,z+align.tz)}
+function fromW(p,o=new THREE.Vector3()){if(isHost||!align.ok)return o.copy(p);const [x,z]=rotY(p.x-align.tx,p.z-align.tz,-align.yaw);return o.set(x,p.y-align.ty,z)}
+function dirToW(d,o=new THREE.Vector3()){if(isHost||!align.ok)return o.copy(d);const [x,z]=rotY(d.x,d.z,align.yaw);return o.set(x,d.y,z)}
+function dirFromW(d,o=new THREE.Vector3()){if(isHost||!align.ok)return o.copy(d);const [x,z]=rotY(d.x,d.z,-align.yaw);return o.set(x,d.y,z)}
+const yawOf=f=>Math.atan2(-f.x,-f.z),r3=v=>Math.round(v*1000)/1000;
+const CODE_AB='ABCDEFGHJKLMNPQRSTUVWXYZ',newCode=()=>Array.from({length:4},()=>CODE_AB[Math.floor(Math.random()*CODE_AB.length)]).join('');
+function vsStat(t,on){$('vsStat').innerHTML=`<span class="dot${on?' on':''}"></span>${t}`}
+function openVs(){$('vs').hidden=false;$('vsHome').classList.toggle('hide',!!room);$('vsRoom').classList.toggle('hide',!room);$('codeIn').value=''}
+async function vsConnect(code,host){
+  if(room)return;isHost=host;vsCode=code;VS=true;
+  $('vsHome').classList.add('hide');$('vsRoom').classList.remove('hide');$('codeShow').textContent=code;
+  $('codeHint').textContent=host?'Your friend types this code':'Joined game '+code;vsStat('Connecting…',false);
+  let joinRoom;try{({joinRoom}=await import('trystero'))}catch(e){vsStat('Could not load the multiplayer module. Check your internet connection and try again.',false);VS=false;return}
+  try{room=joinRoom({appId:'crib-shooter-v1',identity:'none',maxUsers:2},'crib-'+code)}catch(e){vsStat('Could not open the game: '+e.message,false);VS=false;return}
+  net={};
+  const handlers={pose:onPose,sync:onSync,shot:onShot,hit:onHit,state:onState,ctrl:onCtrl};
+  for(const n in handlers){const a=room.makeAction(n);net[n]=(d,target)=>a.send(d,target?{target}:undefined).catch(()=>{});a.onMessage((d,{userId})=>{if(userId===peerId||n==='ctrl')handlers[n](d,userId)})}
+  room.onUserJoin(({userId})=>{
+    if(peerId){net.ctrl({cmd:'full'},userId);return}
+    peerId=userId;net.state(myState(),userId);vsStat('Friend connected',true);
+    $('vsEnter').disabled=false;$('vsEnter').textContent=SIM?'STARTING…':'ENTER AR';
+    if(!ov.hidden)beginVsSync(true);
+    if(SIM)startSim();
+  });
+  room.onUserLeave(({userId})=>{
+    if(userId!==peerId)return;peerId=null;foe.seen=false;if(foe.g)foe.g.visible=false;
+    if(ov.hidden){vsStat('Your friend left. Waiting…',false);$('vsEnter').disabled=true;$('vsEnter').textContent='WAITING FOR FRIEND…'}
+    else{say(`${foe.name} left the game.`,5);if(phase!=='over')vsEnd(null)}
+  });
+  if(room.onError)room.onError(err=>{if(err&&err.code==='room-full')vsStat('That game already has two players. Create your own.',false);else console.warn('versus:',err)});
+  vsStat(host?'Waiting for your friend to join…':'Looking for the game…',false);
+}
+function vsLeave(){if(room){try{(room.leave||room.destroy||(()=>{})).call(room)}catch(e){}}room=null;net=null;peerId=null;VS=false;synced=false;align.ok=false;foe.seen=false}
+function myState(){return{name:me.name,hp,kills:me.kills,down:me.down>0,gun:gunId}}
+function sendState(){if(net&&peerId)net.state(myState())}
+function sendPose(){toW(head.pos,_w);dirToW(head.fwd,_q);net.pose([r3(_w.x),r3(_w.y),r3(_w.z),r3(_q.x),r3(_q.y),r3(_q.z)])}
+function onPose(d){
+  if(!synced||!Array.isArray(d)||d.length<6)return;const now=performance.now();
+  _w.set(+d[0],+d[1],+d[2]);fromW(_w,_q);
+  if(foe.seen){const dt=(now-foe.lastT)/1000;if(dt>.02)foe.speed+=(Math.min(flat(_q,foe.tgt)/dt,3)-foe.speed)*.5}
+  else{foe.pos.copy(_q);foe.seen=true}
+  foe.tgt.copy(_q);foe.lastT=now;_w.set(+d[3],+d[4],+d[5]);dirFromW(_w,foe.fwd);
+}
+function onState(d){
+  if(!d||typeof d!=='object')return;
+  foe.name=String(d.name||'FRIEND').replace(/[^A-Z0-9 ]/gi,'').slice(0,10).toUpperCase()||'FRIEND';if(foe.name===me.name)foe.name+=' 2';foe.hp=+d.hp||0;if(GUNS[d.gun])foe.gun=d.gun;
+  const k=d.kills|0;if(k!==foe.kills){foe.kills=k;drawHud()}
+  if(d.down&&!foe.down){ // they just went down: that was our takedown
+    foe.down=true;
+    if(phase==='hunt'){me.kills++;addCash(25);runCash+=25;const left=VSC.toWin-me.kills;say(left>0?`${foe.name} is down. ${left} more.`:`${foe.name} is down.`,2.5);vib([30,20,60]);sfxDie(foe.pos);drawHud();sendState();if(me.kills>=VSC.toWin)vsEnd(true)}
+  }else if(!d.down&&foe.down){foe.down=false;if(phase==='hunt')say(`${foe.name} is back.`,1.5)}
+  if(foe.kills>=VSC.toWin&&phase==='hunt')vsEnd(false);
+  updFoeTag();drawHud();
+}
+function onShot(d){
+  if(!ac||!synced||!Array.isArray(d))return;_w.set(+d[0],+d[1],+d[2]);fromW(_w,_q);
+  const p=panner(_q,0);p.rolloffFactor=.5;(d[3]?sfxSmg:sfxShot)(p);setTimeout(()=>{try{p.disconnect()}catch(e){}},1500);
+}
+function onHit(d){
+  if(phase!=='hunt'||me.down>0||me.inv>0||!d)return;
+  hp-=d.head?2:1;drawHud();sfxHurt();vib(d.head?[150,60,250]:[120,60,220]);
+  const h=$('hurt');h.style.transition='none';h.style.opacity=1;requestAnimationFrame(()=>{h.style.transition='opacity .7s';h.style.opacity=0});
+  if(hp<=0)meDown();else{say(d.head?'Headshot! Move!':`${foe.name} hit you. Take cover!`,1.5);sendState()}
+}
+function meDown(){
+  hp=0;me.down=VSC.downSecs;trigger=false;drawHud();sendState();
+  $('downN').textContent=`${foe.name} took you out`;$('downT').textContent='';$('down').style.opacity=1;msgEl.style.opacity=0;
+}
+function onCtrl(d,id){
+  if(!d)return;
+  if(d.cmd==='full'){vsStat('That game already has two players. Create your own.',false);return}
+  if(id!==peerId)return;
+  if(d.cmd==='resync'&&VS&&!ov.hidden&&phase!=='vsync')beginVsSync(false);
+  if(d.cmd==='rematch'){foe.rematch=true;if(phase==='over'){if(me.rematch)startCount(VSC.recount,false,true);else say(`${foe.name} wants a rematch.`,4)}}
+}
+/* sync: both tap with the phones held together */
+function beginVsSync(first){
+  phase='vsync';synced=false;mySync=foeSync=null;foe.seen=false;if(foe.g)foe.g.visible=false;trigger=false;
+  show('vsync');$('hud').classList.add('hide');gunEl.classList.add('hide');$('top').classList.add('hide');$('resync').classList.add('hide');$('down').style.opacity=0;$('count').style.opacity=0;
+  $('syncStat').textContent=peerId?'':'Waiting for your friend to connect…';
+  say(first?`You're in. Go and stand with ${foe.name}.`:'Re-sync: stand together again, phones held together.',5);
+}
+function doSync(){
+  if(phase!=='vsync'||!peerId)return;
+  mySync={x:head.pos.x,y:head.pos.y,z:head.pos.z,yaw:yawOf(head.fwd),rt:performance.now()};
+  net.sync({x:r3(mySync.x),y:r3(mySync.y),z:r3(mySync.z),yaw:r3(mySync.yaw)});sfxBlip();vib(20);
+  $('syncStat').textContent=foeSync?'Hold still…':'Hold still… waiting for your friend to tap SYNC.';finishSync();
+}
+function onSync(d){
+  if(!d||typeof d!=='object')return;foeSync={x:+d.x,y:+d.y,z:+d.z,yaw:+d.yaw,rt:performance.now()};
+  if(phase==='vsync'&&!mySync)$('syncStat').textContent=`${foe.name} tapped SYNC. Tap yours now.`;finishSync();
+}
+function finishSync(){
+  if(!mySync||!foeSync||phase!=='vsync')return;
+  if(Math.abs(mySync.rt-foeSync.rt)>8000){ // taps too far apart to be the same moment: keep the newer, ask for the other again
+    if(mySync.rt<foeSync.rt){mySync=null;$('syncStat').textContent='Too long apart. Tap SYNC again, together.'}else{foeSync=null;$('syncStat').textContent='Too long apart. Waiting for your friend to tap SYNC again.'}return}
+  if(!isHost){ // host frame is the wire frame; work out where my frame sits in it
+    align.yaw=foeSync.yaw-mySync.yaw;const [x,z]=rotY(mySync.x,mySync.z,align.yaw);
+    align.tx=foeSync.x-x;align.ty=foeSync.y-mySync.y;align.tz=foeSync.z-z;align.ok=true;
+  }
+  synced=true;mySync=foeSync=null;sendState();
+  startCount(vsStarted?VSC.recount:VSC.countdown,true,!vsStarted);
+}
+function startCount(secs,fromSync,reset){
+  phase='vscount';vsCount=secs;trigger=false;
+  show(null);$('hud').classList.add('hide');gunEl.classList.add('hide');$('top').classList.remove('hide');$('resync').classList.add('hide');$('down').style.opacity=0;
+  if(reset){hp=VSC.hp;me.kills=foe.kills=0;me.down=0;me.inv=0;me.hits=0;runCash=0;refreshWpn();resetAmmo();reloading=false;foe.down=false;me.rematch=foe.rematch=false;$('rematch').textContent='Rematch';sendState()}
+  drawHud();say(fromSync?'Synced. Split up and hide!':'Rematch. Get ready!',4);sfxBlip();vib([20,40,20]);
+}
+function vsBegin(){
+  phase='hunt';vsStarted=true;me.inv=2;dread=0;
+  show(null);$('hud').classList.remove('hide');gunEl.classList.remove('hide');$('top').classList.remove('hide');$('resync').classList.remove('hide');$('count').style.opacity=0;
+  if(!foe.g)makeFoe();
+  if(drone)drone.gain.setTargetAtTime(1,ac.currentTime,2);
+  say(`Hunt ${foe.name}. First to ${VSC.toWin} wins.`,4);drawHud();
+}
+function vsEnd(win){
+  phase='over';trigger=false;me.down=0;$('down').style.opacity=0;$('count').style.opacity=0;
+  $('overH').textContent=win===null?'Game over':win?'You win':'You lose';
+  $('stats').innerHTML=win===null?`${foe.name} disconnected.`:`${me.kills} – ${foe.kills} against ${foe.name} · ${me.hits} hits landed<br><span class="cash">+${fmt(runCash)}</span> cash earned · total ${fmt(save.cash)}`;
+  $('again').classList.add('hide');$('rescan').classList.add('hide');$('rematch').classList.toggle('hide',win===null);
+  show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');$('resync').classList.add('hide');
+  if(drone)drone.gain.setTargetAtTime(0,ac.currentTime,1);
+  if(win){if(ac){const t=ac.currentTime;metal(t,1400,.5,.04);metal(t+.12,2600,.4,.03);metal(t+.3,900,.7,.05)}vib([40,40,40,40,120])}
+}
+/* the friend, as the game sees them: a faint outline where their phone says they are. The real person is in the camera view. */
+function makeFoe(){
+  const g=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:0xff2a1f,transparent:true,opacity:.18,depthWrite:false});
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.24,.75,4,12),mat);body.position.y=-.72;g.add(body);
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(.15,16,12),mat));
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.3,.36,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xff2a1f,transparent:true,opacity:.7,depthWrite:false}));ring.position.y=-1.55;g.add(ring);
+  const c=document.createElement('canvas');c.width=256;c.height=64;foe.tagCtx=c.getContext('2d');foe.tagTex=new THREE.CanvasTexture(c);
+  const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:foe.tagTex,transparent:true,depthWrite:false}));tag.scale.set(.6,.15,1);tag.position.y=.38;g.add(tag);
+  // hit volumes, relative to the head: generous, because the sync is never perfect
+  foe.hit=[{o:new THREE.Vector3(0,-.5,0),r:.36},{o:new THREE.Vector3(0,-1,0),r:.32},{o:new THREE.Vector3(0,0,0),r:.22,head:true}];
+  foe.g=g;g.visible=false;scene.add(g);updFoeTag();
+}
+function updFoeTag(){
+  if(!foe.tagCtx)return;const x=foe.tagCtx;x.clearRect(0,0,256,64);x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.roundRect(8,8,240,48,12);x.fill();
+  x.fillStyle=foe.down?'#888':'#ff2a1f';x.font='900 30px "Big Shoulders Display",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((foe.down?'DOWN · ':'')+foe.name,128,33);foe.tagTex.needsUpdate=true;
+}
+function updFoe(dt){
+  if(!foe.g)return;
+  foe.g.visible=foe.seen&&(phase==='hunt'||phase==='over');if(!foe.seen)return;
+  foe.pos.lerp(foe.tgt,Math.min(1,dt*12));
+  _w.set(foe.fwd.x,0,foe.fwd.z).normalize();
+  foe.g.position.copy(foe.pos).addScaledVector(_w,-.25);foe.g.rotation.y=yawOf(foe.fwd); // the phone is held ~25 cm in front of the face
+  if(performance.now()-foe.lastT>400)foe.speed+=(0-foe.speed)*Math.min(1,dt*4);
+  if(phase==='hunt'&&!foe.down&&foe.speed>.35){foe.stepT-=dt;if(foe.stepT<=0){const run=foe.speed>1.3;foe.stepT=run?.33:.56;sfxStep(foe.pos,run)}}
+}
+// is a real surface (wall, door, cupboard) between me and that distance along the aim line?
+function occludedAt(ray,dist){
+  if(SIM){_rc.set(ray.origin,ray.direction);_rc.near=0;_rc.far=Math.max(0,dist-.35);const b=_rc.intersectObjects(simSolids,false).length>0;_rc.far=6;return b}
+  return aimDepth>.1&&aimDepth<dist-.5;
+}
+function foeHitTest(ray){
+  if(!foe.g||!foe.seen||foe.down||phase!=='hunt')return null;
+  let best=null,bt=1e9;
+  for(const hb of foe.hit){const c=hb.o.clone().applyMatrix4(foe.g.matrixWorld);if(ray.distanceSqToPoint(c)<hb.r*hb.r*1.2){const t=c.sub(ray.origin).dot(ray.direction);if(t>0&&(t<bt||(t<bt+.3&&hb.head))){bt=t;best=hb}}}
+  if(!best||occludedAt(ray,bt))return null;return{head:!!best.head,t:bt};
+}
+function vsFire(ray,G){
+  const h=foeHitTest(ray);
+  if(h){net.hit({head:h.head});me.hits++;addCash(5);runCash+=5;sfxHit();const hm=$('hitm');hm.textContent=h.head?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);puff(ray.at(h.t,new THREE.Vector3()))}
+  if(net&&peerId){toW(head.pos,_w);net.shot([r3(_w.x),r3(_w.y),r3(_w.z),G.auto?1:0])}
+}
+function updVersus(dt){
+  updDread(dt,foe.seen&&!foe.down?flat(foe.pos,head.pos):99);
+  let on=false;if(me.down<=0)on=!!foeHitTest(new THREE.Ray(head.pos,head.fwd));
+  ret.classList.toggle('on',on);
+}
+function updVsLoop(dt){
+  if(peerId&&synced&&(netT+=dt)>=.066){netT=0;sendPose()}
+  updFoe(dt);
+  if(phase==='vscount'){vsCount-=dt;const c=$('count');c.textContent=Math.ceil(Math.max(0,vsCount));c.style.opacity=1;if(vsCount<=0)vsBegin()}
+  if(me.down>0){me.down-=dt;$('downT').textContent=`Back in ${Math.ceil(me.down)}… move somewhere new`;
+    if(me.down<=0){me.down=0;hp=VSC.hp;me.inv=3;$('down').style.opacity=0;drawHud();sendState();say('Go!',1.5)}}
+  else if(me.inv>0)me.inv-=dt;
+}
+
 /* ---------- loop ---------- */
+let lastLoop=0;
 function loop(time,frame){
-  const dt=Math.min(clock.getDelta(),.1);
+  lastLoop=performance.now();const dt=Math.min(clock.getDelta(),.1);
   if(frame){const vp=frame.getViewerPose(ref);if(vp){const p=vp.transform.position,o=vp.transform.orientation;head.pos.set(p.x,p.y,p.z);head.quat.set(o.x,o.y,o.z,o.w);if(hasDepth&&vp.views[0])updDepth(frame,vp.views[0])}if(phase==='scan')collect(frame);roomWalked()}
   else if(SIM){simMove(dt);head.pos.copy(camera.position);head.quat.copy(camera.quaternion);simDepth();roomWalked()}
   drawWalls(dt,phase==='scan'||MAPDBG);if(phase==='scan'){scanUiT-=dt;if(scanUiT<=0){scanUiT=.5;$('wcnt').textContent=tallCount();$('area').textContent=mappedArea().toFixed(1)}}
@@ -871,6 +1148,7 @@ function loop(time,frame){
   const v=Math.hypot(head.pos.x-lastHead.x,head.pos.z-lastHead.z)/Math.max(dt,1e-3);lastHead.copy(head.pos);
   speed+=(Math.min(v,2)-speed)*Math.min(1,dt*3);
   listener();
+  if(VS)updVsLoop(dt);
   if(phase==='hunt')updHunt(dt);
   for(const e of [...enemies])if(e.state==='dying'&&phase!=='hunt')updEnemy(e,dt);
   if(trigger&&GUNS[gunId].auto&&phase==='hunt'){autoT-=dt;while(autoT<=0&&trigger){fire();autoT+=GUNS[gunId].rate}}
@@ -892,7 +1170,17 @@ $('rel').addEventListener('click',doReload);
 $('hunt').addEventListener('click',beginHunt);
 $('again').addEventListener('click',beginHunt);
 $('rescan').addEventListener('click',beginScan);
-$('exit').addEventListener('click',()=>{if(xrs)xrs.end();else location.href=location.pathname});
+$('exit').addEventListener('click',()=>{vsLeave();if(xrs)xrs.end();else location.href=location.pathname});
+/* versus */
+$('vsBtn').addEventListener('click',openVs);
+$('vsClose').addEventListener('click',()=>{vsLeave();$('vs').hidden=true;$('vsEnter').disabled=true;$('vsEnter').textContent='WAITING FOR FRIEND…'});
+$('vsCreate').addEventListener('click',()=>vsConnect(newCode(),true));
+$('vsJoin').addEventListener('click',()=>{const c=$('codeIn').value.trim().toUpperCase();if(c.length!==4){toast('Type the 4-letter code your friend sees.');$('codeIn').focus();return}vsConnect(c,false)});
+$('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('vsJoin').click()});
+$('vsEnter').addEventListener('click',()=>{if(!peerId)return;if(SIM)startSim();else if(arOk)startAR();else toast('AR is not available on this device.')});
+$('sync').addEventListener('click',doSync);
+$('resync').addEventListener('click',()=>{if(net&&peerId)net.ctrl({cmd:'resync'});beginVsSync(false)});
+$('rematch').addEventListener('click',()=>{if(me.rematch)return;me.rematch=true;if(net&&peerId)net.ctrl({cmd:'rematch'});$('rematch').textContent=`Waiting for ${foe.name}…`;if(foe.rematch)startCount(VSC.recount,false,true)});
 let drag=null;
 ov.addEventListener('pointerdown',e=>{if(e.target.closest('button,.panel,#shop'))return;drag={x:e.clientX,y:e.clientY,yaw:look.yaw,pitch:look.pitch}});
 addEventListener('pointermove',e=>{if(!drag||!SIM)return;look.yaw=drag.yaw-(e.clientX-drag.x)*.005;look.pitch=clamp(drag.pitch-(e.clientY-drag.y)*.005,-1.2,1.2)});
@@ -901,9 +1189,9 @@ addEventListener('pointerup',e=>{if(drag&&!SIM&&e.clientY-drag.y>70)doReload();d
 /* ---------- boot ---------- */
 const playBtn=$('play');let arOk=false,arNo=false,loaded=false;
 const loadP=loadBurglars(f=>{if(!loaded&&!arNo)playBtn.textContent='Loading bad guys '+Math.round(f*100)+'%'}).then(r=>{loaded=true;const bad=r.filter(x=>x.status!=='fulfilled').length;if(bad)console.warn(bad+' burglar model(s) failed to load');refreshPlay()});
-function refreshPlay(){if(arOk&&loaded){playBtn.disabled=false;playBtn.textContent='Start'}}
+function refreshPlay(){if(arOk&&loaded){playBtn.disabled=false;playBtn.textContent='SOLO HUNT'}}
 const play=playBtn;
-if(SIM){loadP.then(startSim)}
+if(SIM){loadP.then(()=>{if(VSQ!==null){openVs();vsConnect((VSQ||newCode()).toUpperCase().slice(0,4)||newCode(),new URLSearchParams(location.search).has('host'))}else startSim()})}
 else if(!window.isSecureContext){arNo=true;play.textContent='Needs a secure link';$('status').textContent='Open this page over https (or localhost) to use AR.'}
 else if(!navigator.xr){arNo=true;play.textContent='AR not available';$('status').textContent='This browser has no WebXR. Use Chrome on an ARCore Android phone.'}
 else navigator.xr.isSessionSupported('immersive-ar').then(ok=>{
