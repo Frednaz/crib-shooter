@@ -56,6 +56,10 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 /* game overlay */
 #ov{position:fixed;inset:0;container-type:inline-size;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 #ov[hidden]{display:none}
+.rotate{display:none;position:fixed;inset:0;z-index:50;background:#0b0c0e;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font:600 18px/1.4 Barlow,sans-serif}
+.rotate b{font:900 34px/1 "Big Shoulders Display",sans-serif;letter-spacing:.04em;color:var(--red)}
+.rotate svg{width:64px;height:64px}
+@media (orientation:landscape) and (pointer:coarse){body:not(.sim) .rotate{display:flex}}
 #vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(110,0,0,.9) 100%);opacity:0}
 #hurt{position:absolute;inset:0;pointer-events:none;background:rgba(200,0,0,.55);opacity:0;transition:opacity .5s}
 #ret{position:absolute;left:50%;top:50%;width:15cqw;height:15cqw;transform:translate(-50%,-50%);pointer-events:none;transition:transform 60ms}
@@ -236,6 +240,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   </div>
 </div></div>
 <div id="toast"></div>
+<div class="rotate"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="6" width="24" height="44" rx="4"/><path d="M8 40a24 24 0 0 0 10 14M56 40a24 24 0 0 1-10 14"/><path d="M14 58l4-4-5-2M50 58l-4-4 5-2"/></svg><b>TURN YOUR PHONE UPRIGHT</b>Crib Shooter is played holding the phone straight up, like a flashlight.</div>
 <div id="ov" hidden>
   <div id="vig"></div>
   <svg id="ret" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="13" fill="none" stroke="#ff2a1f" stroke-width="2.6"/><g stroke="#ff2a1f" stroke-width="2.6"><line x1="30" y1="6" x2="30" y2="24"/><line x1="30" y1="36" x2="30" y2="54"/><line x1="6" y1="30" x2="24" y2="30"/><line x1="36" y1="30" x2="54" y2="30"/></g></svg>
@@ -246,6 +251,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="msg"></div>
   <div id="combo"></div>
   <div id="banner"><b id="banH"></b><span id="banS"></span></div>
+  <div class="rotate"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="6" width="24" height="44" rx="4"/><path d="M8 40a24 24 0 0 0 10 14M56 40a24 24 0 0 1-10 14"/><path d="M14 58l4-4-5-2M50 58l-4-4 5-2"/></svg><b>TURN YOUR PHONE UPRIGHT</b>Crib Shooter is played holding the phone straight up, like a flashlight.</div>
   <div id="coach"><b id="coachH"></b><span id="coachP"></span></div>
   <div id="hitm">HIT</div>
   <div id="count"></div>
@@ -701,6 +707,10 @@ function initThree(){
   addEventListener('resize',()=>{layoutGun();if(renderer.xr.isPresenting)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
   renderer.setAnimationLoop(loop);
 }
+// Portrait only: the manifest and the Play wrapper already ask for it; in a plain browser tab this is a request
+// that Chrome grants only in fullscreen, so the .rotate screens cover the rest.
+function lockPortrait(){try{const o=screen.orientation;if(o&&o.lock)o.lock('portrait').catch(()=>{})}catch(e){}}
+if(SIM)document.body.classList.add('sim');
 function showGame(){$('home').classList.add('hide');$('vs').hidden=true;ov.hidden=false;layoutGun()}
 function layoutGun(){
   const W=ov.clientWidth||innerWidth,H=ov.clientHeight||innerHeight;
@@ -715,6 +725,7 @@ function gunPt(p){const W=ov.clientWidth||innerWidth,H=ov.clientHeight||innerHei
 async function startAR(){
   initAudio();
   ov.hidden=false;
+  lockPortrait();
   let s;
   const base={requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:ov}};
   try{s=await navigator.xr.requestSession('immersive-ar',{...base,optionalFeatures:['dom-overlay','depth-sensing'],depthSensing:{usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha','float32']}})}
