@@ -287,7 +287,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   </div>
 </div>
 
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","trystero":"https://cdn.jsdelivr.net/npm/@trystero-p2p/nostr@0.27.0/+esm"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","trystero":"https://cdn.jsdelivr.net/npm/@trystero-p2p/nostr@0.27.0/+esm","mpvision":"https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/+esm"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -301,7 +301,7 @@ const vib=p=>{try{if(opt.vib!==false&&navigator.vibrate)navigator.vibrate(p)}cat
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 
 /* ---------- state ---------- */
-let renderer,scene,camera,clock=new THREE.Clock(),xrs=null,ref=null,hitSrc=[];
+let renderer,scene,camera,clock=new THREE.Clock(),xrs=null,ref=null,hitSrc=[],hasCam=false,xrView=null,frameDI=null;
 let phase='idle';
 const head={pos:new THREE.Vector3(0,1.5,0),quat:new THREE.Quaternion(),fwd:new THREE.Vector3(0,0,-1)};
 const lastHead=new THREE.Vector3();let haveHead=false,speed=0;
@@ -727,10 +727,11 @@ async function startAR(){
   ov.hidden=false;
   lockPortrait();
   let s;
-  const base={requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:ov}};
-  try{s=await navigator.xr.requestSession('immersive-ar',{...base,optionalFeatures:['dom-overlay','depth-sensing'],depthSensing:{usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha','float32']}})}
+  const base={requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','camera-access'],domOverlay:{root:ov}}; // camera-access: versus reads the camera image to see the friend
+  try{s=await navigator.xr.requestSession('immersive-ar',{...base,optionalFeatures:['dom-overlay','depth-sensing','camera-access'],depthSensing:{usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha','float32']}})}
   catch(e){try{s=await navigator.xr.requestSession('immersive-ar',base)}catch(e2){ov.hidden=true;$('status').textContent='Could not start AR: '+e2.message;return}}
   hasDepth=!!(s.enabledFeatures&&s.enabledFeatures.includes('depth-sensing'))&&s.depthUsage!=='gpu-optimized';
+  hasCam=!!(s.enabledFeatures&&s.enabledFeatures.includes('camera-access'));
   // three.js would try the GPU depth path, which Chrome on Android does not have; hide the feature from it
   if(s.enabledFeatures)try{Object.defineProperty(s,'enabledFeatures',{value:s.enabledFeatures.filter(f=>f!=='depth-sensing'),configurable:true})}catch(e){}
   xrs=s;initThree();showGame();
@@ -773,9 +774,11 @@ function startSim(){
   floorY=simFrame?-simFrame.ty:0;
   addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();if(e.repeat)return;if(GUNS[gunId].auto){trigger=true;autoT=0}else fire()}if(e.code==='KeyR')doReload();if(e.code==='KeyQ')switchGun()});
   addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')trigger=false});
-  window.dbg={bodyHidden,freeC,nearWall,findPath,pathLen,findCorners,mappedArea,tallCount,losTall,ROOM,wallCount,findPath,los,spots,pickBurglarSpot,openShop,get save(){return save},addCash,switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp},
+  const _d={bodyHidden,freeC,nearWall,findPath,pathLen,findCorners,mappedArea,tallCount,losTall,ROOM,wallCount,findPath,los,spots,pickBurglarSpot,openShop,get save(){return save},addCash,switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp},
     simFrame,simW2L,align,foe,me,doSync,toW,fromW,VSC,get synced(){return synced},get peer(){return peerId},get isHost(){return isHost},get count(){return vsCount},startCount,rotY,yawOf,
-    GUNS,ART,doReload,parts,gameOver,stats,opt,damage,track,addXp,missions,banner,combo,coach,get coachStep(){return coachStep},get room(){return room},get lostT(){return lostT},get vsStarted(){return vsStarted},get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
+    GUNS,ART,doReload,parts,gameOver,stats,opt,damage,track,addXp,missions,banner,combo,coach,V,loadVision,get visionState(){return visionState},visionStep,poseShape,matchFoe,correctFoe,foeStandIn,toScreen,get vision(){return vision},get coachStep(){return coachStep},get room(){return room},get lostT(){return lostT},get vsStarted(){return vsStarted},get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
+  // a function, not a plain object: MediaPipe's wasm glue calls a global dbg(...) for its debug prints, and a bare object there throws
+  window.dbg=Object.defineProperties(function dbg(){},Object.getOwnPropertyDescriptors(_d));
   setInterval(()=>{if(performance.now()-lastLoop>150)loop(performance.now(),null)},50); // keep a background tab ticking, for two-tab versus tests
   if(VS)beginVsSync(true);else beginScan();
 }
@@ -917,7 +920,7 @@ function initOcc(){
 }
 let depthN=0;
 function updDepth(frame,view){
-  let di;try{di=frame.getDepthInformation(view)}catch(e){return}if(!di)return;
+  let di;try{di=frame.getDepthInformation(view)}catch(e){return}if(!di)return;frameDI=di;
   if(!occ)initOcc();
   _pi.fromArray(view.projectionMatrix).invert();_m.fromArray(view.transform.matrix);
   const pos=occ.geometry.attributes.position,D=new Float32Array(OW*OH),learn=(depthN++%3===0);let aim=0;
@@ -1231,7 +1234,7 @@ function fxFlash(G){const [x,y]=gunPt(G.muzzle),W=ov.clientWidth||innerWidth;par
 function fxCasing(G){const [x,y]=gunPt(G.eject),W=ov.clientWidth||innerWidth;parts.push({k:'brass',x,y,t:0,life:1.1,vx:W*rand(.55,1)*(opt.lefty?-1:1),vy:-W*rand(.75,1.15),g:W*3.4,a:rand(0,6.28),va:rand(14,26),w:W*(G.sfx===2?.028:.022),h:W*(G.sfx===2?.011:.009)})}
 function fxSmoke(G){const [x,y]=gunPt(G.muzzle),W=ov.clientWidth||innerWidth;for(let i=0;i<3;i++)parts.push({k:'smoke',x:x+rand(-4,4),y:y+rand(-4,4),t:-i*.03,life:rand(.7,1.1),vx:W*rand(.02,.1),vy:-W*rand(.05,.12),r0:W*.008,r1:W*rand(.03,.05)})}
 function updFx2d(dt){
-  const c=$('fx2d'),x=c.getContext('2d');x.setTransform(fxScale,0,0,fxScale,0,0);x.clearRect(0,0,c.width,c.height);
+  const c=$('fx2d'),x=c.getContext('2d');x.setTransform(fxScale,0,0,fxScale,0,0);x.clearRect(0,0,c.width,c.height);drawVision(x,c.width/fxScale,c.height/fxScale);
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t+=dt;if(p.t<0)continue;if(p.t>p.life){parts.splice(i,1);continue}const q=p.t/p.life;
     if(p.k==='flash'){x.save();x.globalCompositeOperation='lighter';x.translate(p.x,p.y);x.rotate(p.a);const r=p.r*(1-q*.4),al=1-q;
       const g=x.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,`rgba(255,250,225,${al})`);g.addColorStop(.25,`rgba(255,205,90,${al*.9})`);g.addColorStop(.6,`rgba(255,110,20,${al*.45})`);g.addColorStop(1,'rgba(255,60,0,0)');x.fillStyle=g;x.beginPath();x.arc(0,0,r,0,6.28);x.fill();
@@ -1255,7 +1258,7 @@ if(!save.name){save.name=pick(NAMES);persist()}
 let VS=false,room=null,net=null,isHost=false,peerId=null,vsCode='',synced=false,vsStarted=false,vsCount=0,netT=0,aimDepth=0,lostT=0,vsHintT=0,sampS=null;
 const LOST_SECS=45;
 const me={name:save.name,kills:0,down:0,inv:0,rematch:false,hits:0};
-const foe={pos:new THREE.Vector3(),tgt:new THREE.Vector3(),fwd:new THREE.Vector3(0,0,-1),hp:VSC.hp,kills:0,down:false,name:'FRIEND',gun:'pistol',lastT:0,speed:0,stepT:0,rematch:false,g:null,hit:[],seen:false};
+const foe={pos:new THREE.Vector3(),tgt:new THREE.Vector3(),fwd:new THREE.Vector3(0,0,-1),hp:VSC.hp,kills:0,down:false,name:'FRIEND',gun:'pistol',lastT:0,speed:0,stepT:0,rematch:false,g:null,hit:[],seen:false,rep:new THREE.Vector3(),corr:new THREE.Vector3(),safeT:0,lvl:1,simE:null};
 const align={yaw:0,tx:0,ty:0,tz:0,ok:false};
 let mySync=null,foeSync=null;
 function rotY(x,z,a){const c=Math.cos(a),s=Math.sin(a);return[x*c+z*s,-x*s+z*c]}
@@ -1268,7 +1271,7 @@ const CODE_AB='ABCDEFGHJKLMNPQRSTUVWXYZ',newCode=()=>Array.from({length:4},()=>C
 function vsStat(t,on){$('vsStat').innerHTML=`<span class="dot${on?' on':''}"></span>${t}`}
 function openVs(){$('vs').hidden=false;$('vsHome').classList.toggle('hide',!!room);$('vsRoom').classList.toggle('hide',!room);$('codeIn').value='';$('vsMe').textContent=`You play as ${save.name} · ${badge(levelOf(stats.xp).L)}. Change your callsign in Settings.`}
 async function vsConnect(code,host){
-  if(room)return;isHost=host;vsCode=code;VS=true;
+  if(room)return;loadVision();isHost=host;vsCode=code;VS=true;
   $('vsHome').classList.add('hide');$('vsRoom').classList.remove('hide');$('codeShow').textContent=code;$('vsShare').classList.toggle('hide',!host);
   $('codeHint').textContent=host?'Your friend types this code':'Joined game '+code;vsStat('Connecting…',false);
   let joinRoom;try{({joinRoom}=await import('trystero'))}catch(e){vsStat('Could not load the multiplayer module. Check your internet connection and try again.',false);VS=false;return}
@@ -1346,7 +1349,7 @@ function onCtrl(d,id){
 }
 /* sync: both tap with the phones held together */
 function beginVsSync(first){
-  phase='vsync';synced=false;mySync=foeSync=null;sampS=null;foe.seen=false;if(foe.g)foe.g.visible=false;trigger=false;
+  phase='vsync';synced=false;mySync=foeSync=null;sampS=null;foe.seen=false;foe.corr.set(0,0,0);V.match=null;if(foe.g)foe.g.visible=false;trigger=false;
   show('vsync');$('hud').classList.add('hide');gunEl.classList.add('hide');$('top').classList.add('hide');$('resync').classList.add('hide');$('down').style.opacity=0;$('count').style.opacity=0;
   $('syncStat').textContent=peerId?'':'Waiting for your friend to connect…';
   say(first?`You're in. Go and stand with ${foe.name}.`:'Re-sync: stand together again, phones held together.',5);
@@ -1424,9 +1427,121 @@ function updFoe(dt){
   foe.g.visible=foe.seen&&(phase==='hunt'||phase==='over');if(!foe.seen)return;
   foe.pos.lerp(foe.tgt,Math.min(1,dt*12));
   _w.set(foe.fwd.x,0,foe.fwd.z).normalize();
-  foe.g.position.copy(foe.pos).addScaledVector(_w,-.25);foe.g.rotation.y=yawOf(foe.fwd); // the phone is held ~25 cm in front of the face
+  foe.rep.copy(foe.pos).addScaledVector(_w,-.25);foe.g.position.copy(foe.rep).add(foe.corr);foe.g.rotation.y=yawOf(foe.fwd); // the phone is held ~25 cm in front of the face; corr = what the camera saw
+  if(SIM){if(!foe.simE&&T.length)foeStandIn();if(foe.simE){foe.simE.mixer.update(dt);foe.simE.g.position.set(-foe.corr.x,foe.simY-foe.corr.y,-foe.corr.z)}} // the stand-in stays at the reported spot, like a real person: the correction must not move what it measures
   if(performance.now()-foe.lastT>400)foe.speed+=(0-foe.speed)*Math.min(1,dt*4);
   if(phase==='hunt'&&!foe.down&&foe.speed>.35){foe.stepT-=dt;if(foe.stepT<=0){const run=foe.speed>1.3;foe.stepT=run?.33:.56;sfxStep(foe.pos,run)}}
+}
+/* ---------- vision: see the friend ---------- */
+// Positions over the network drift; the camera does not. In versus the phone looks at its own camera image with a pose
+// model (MediaPipe Pose Landmarker, on device, nothing leaves the phone). When a person is in view near where the
+// friend is reported, that person IS the friend: a shot counts only if the sight is on their body or head, and the
+// difference between where they are seen and where they are reported corrects the friend's position (foe.corr).
+// In AR the image comes from WebXR raw camera access (Chrome 107+); the desktop demo reads the three.js canvas, with a
+// burglar model standing in for the friend so the model has a human shape to find.
+let vision=null,visionState='off',visT=0;
+const V={W:192,H:0,A:1,cv:null,ctx:null,glb:null,prog:null,poses:[],match:null,lastT:0,cost:0,every:90,fw:0,fh:0,px:null};
+const _vs1=new THREE.Vector3(),_vs2=new THREE.Vector3();
+async function loadVision(){
+  if(visionState!=='off')return;if(!SIM&&!navigator.xr)return;visionState='loading';
+  try{
+    const mp=await import('mpvision');
+    const fs=await mp.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm');
+    const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:d},runningMode:'VIDEO',numPoses:2,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
+    const first=SIM||new URLSearchParams(location.search).has('cpu')?'CPU':'GPU'; // phones: GPU; the desktop demo's browser may have no real GPU, and software GL hangs for seconds a frame
+    try{vision=await mp.PoseLandmarker.createFromOptions(fs,opt(first))}catch(e){console.warn('pose '+first+' failed',e);vision=await mp.PoseLandmarker.createFromOptions(fs,opt(first==='GPU'?'CPU':'GPU'))}
+    visionState='on';if(phase==='hunt'&&VS)say('Camera lock on: shots land on the real person.',2.5);
+  }catch(e){console.warn('vision unavailable',e);visionState='failed'}
+}
+const camOf=()=>(renderer.xr.isPresenting&&renderer.xr.getCamera())||camera;
+function toScreen(v){const c=camOf();_vs1.copy(v).applyMatrix4(c.matrixWorldInverse);if(_vs1.z>-.05)return null;_vs1.applyMatrix4(c.projectionMatrix);return{x:(_vs1.x+1)/2,y:(1-_vs1.y)/2}}
+function visionStep(){
+  if(visionState!=='on'||phase!=='hunt'||document.hidden||V.off)return;const now=performance.now();if(now-visT<V.every)return;visT=now;if(V.log)console.log('vis:start'); // never in a background tab: two tabs share one thread
+  if(!V.cv){V.cv=document.createElement('canvas');V.ctx=V.cv.getContext('2d',{willReadFrequently:true})}
+  const H=Math.max(64,Math.round(V.W*innerHeight/innerWidth));if(V.cv.width!==V.W||V.cv.height!==H){V.cv.width=V.W;V.cv.height=H}V.H=H;V.A=V.W/V.H;
+  let ok=false;
+  if(xrView){ok=grabCamera(xrView)}else if(SIM&&renderer){try{V.ctx.drawImage(renderer.domElement,0,0,V.W,V.H);ok=true}catch(e){}}
+  if(!ok)return;
+  if(V.log)console.log('vis:grabbed');const t0=performance.now();let res;try{res=vision.detectForVideo(V.cv,Math.round(now))}catch(e){console.warn('pose',e);return}if(V.log)console.log('vis:detected',res&&res.landmarks&&res.landmarks.length);
+  V.cost=performance.now()-t0;V.every=Math.max(70,V.cost*3); // never more than a quarter of the main thread
+  if(V.cost>350){V.slow=(V.slow||0)+1;if(V.slow>=4){visionState='slow';console.warn('vision too slow here: '+V.cost.toFixed(0)+' ms a frame');return}}else V.slow=0;
+  V.poses=(res&&res.landmarks||[]).map(poseShape).filter(Boolean);if(V.log)console.log('vis:shaped',V.poses.length);V.lastT=now;matchFoe();if(V.log)console.log('vis:matched',!!V.match);if(V.match)correctFoe();if(V.log)console.log('vis:done');
+}
+// raw camera access: copy this frame's camera texture into a small canvas, through a tiny GL program on three's context
+function grabCamera(view){
+  const cam=view.camera;if(!cam||!xrs)return false;const gl=renderer.getContext();
+  if(!V.glb){try{V.glb=new XRWebGLBinding(xrs,gl)}catch(e){visionState='failed';return false}}
+  let tex;try{tex=V.glb.getCameraImage(cam)}catch(e){return false}if(!tex)return false;
+  if(!V.prog){
+    const mk=(t,src)=>{const sh=gl.createShader(t);gl.shaderSource(sh,src);gl.compileShader(sh);return sh};
+    const pr=gl.createProgram();gl.attachShader(pr,mk(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}'));
+    gl.attachShader(pr,mk(gl.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=texture2D(t,vec2(v.x,1.-v.y));}'));gl.linkProgram(pr);
+    if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){visionState='failed';return false}
+    V.prog=pr;V.loc=gl.getAttribLocation(pr,'p');V.uT=gl.getUniformLocation(pr,'t');V.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,V.buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    V.fbo=gl.createFramebuffer();V.rt=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,V.rt);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  }
+  if(gl.bindVertexArray)gl.bindVertexArray(null);
+  if(V.fw!==V.W||V.fh!==V.H){gl.bindTexture(gl.TEXTURE_2D,V.rt);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,V.W,V.H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);V.fw=V.W;V.fh=V.H;V.px=new Uint8Array(V.W*V.H*4)}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,V.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,V.rt,0);
+  gl.viewport(0,0,V.W,V.H);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.STENCIL_TEST);
+  gl.useProgram(V.prog);gl.bindBuffer(gl.ARRAY_BUFFER,V.buf);gl.enableVertexAttribArray(V.loc);gl.vertexAttribPointer(V.loc,2,gl.FLOAT,false,0,0);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(V.uT,0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.readPixels(0,0,V.W,V.H,gl.RGBA,gl.UNSIGNED_BYTE,V.px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);renderer.resetState();
+  V.ctx.putImageData(new ImageData(new Uint8ClampedArray(V.px.buffer,0,V.W*V.H*4),V.W,V.H),0,0);return true;
+}
+// landmarks → head circle + torso polygon, in "screen units": x in [0,A] (A = aspect), y in [0,1], so distances are isotropic
+function poseShape(lm){
+  if(!lm||lm.length<25)return null;const A=V.A,vis=i=>(lm[i].visibility??1),P=i=>({x:lm[i].x*A,y:lm[i].y});
+  let hx=0,hy=0,hn=0;for(let i=0;i<=8;i++)if(vis(i)>.4){const q=P(i);hx+=q.x;hy+=q.y;hn++}
+  const ls=P(11),rs=P(12),shoulders=vis(11)>.3&&vis(12)>.3;if(!shoulders&&!hn)return null;
+  const sw=shoulders?Math.hypot(ls.x-rs.x,ls.y-rs.y):0,sc={x:(ls.x+rs.x)/2,y:(ls.y+rs.y)/2};
+  const ew=hn>=2&&vis(7)>.4&&vis(8)>.4?Math.hypot(P(7).x-P(8).x,P(7).y-P(8).y):0;
+  const head=hn?{x:hx/hn,y:hy/hn,r:Math.max(ew*.85,sw*.3,.025)}:{x:sc.x,y:sc.y-sw*.45,r:Math.max(sw*.3,.025)};
+  let body=null;
+  if(shoulders){
+    let lh=P(23),rh=P(24);if(vis(23)<.3||vis(24)<.3){lh={x:ls.x,y:ls.y+sw*1.5};rh={x:rs.x,y:rs.y+sw*1.5}}
+    const cx=(ls.x+rs.x+lh.x+rh.x)/4,ex=q=>({x:cx+(q.x-cx)*1.35,y:q.y});
+    body=[ex({x:ls.x,y:ls.y-sw*.25}),ex({x:rs.x,y:rs.y-sw*.25}),ex({x:rh.x,y:rh.y+sw*.35}),ex({x:lh.x,y:lh.y+sw*.35})];
+  }
+  return{head,body,sw};
+}
+function inPoly(x,y,pg){let c=false;for(let i=0,j=pg.length-1;i<pg.length;j=i++){const a=pg[i],b=pg[j];if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
+// which detected person is the friend? the one nearest to where they are reported, if they are reported on screen at all
+function matchFoe(){
+  V.match=null;if(!V.poses.length||!foe.seen||performance.now()-foe.lastT>1500||!foe.g)return;
+  const s=toScreen(foe.g.position);if(!s||s.x<-.35||s.x>1.35||s.y<-.35||s.y>1.35)return;
+  const fx=s.x*V.A,fy=s.y;let best=null,bd=1e9;
+  for(const p of V.poses){const d=Math.hypot(p.head.x-fx,p.head.y-fy);if(d<bd){bd=d;best=p}}
+  if(best&&bd<Math.max(.6,.4*V.A))V.match=best;
+}
+// where the camera sees their head, against where the network puts it: move the friend to what the camera saw
+function correctFoe(){
+  const m=V.match,u=m.head.x/V.A,v=m.head.y;let dist=0;
+  if(frameDI){try{dist=frameDI.getDepthInMeters(u,v)}catch(e){}}
+  const rd=foe.rep.distanceTo(head.pos);if(!(dist>.4&&dist<Math.max(2,rd*1.6)))dist=rd; // no depth, or depth of the wall behind: keep the reported range
+  const c=camOf();_vs1.set(u*2-1,1-v*2,.5).applyMatrix4(c.projectionMatrixInverse).applyMatrix4(c.matrixWorld).sub(head.pos).normalize();
+  _vs2.copy(head.pos).addScaledVector(_vs1,dist).sub(foe.rep);if(_vs2.length()>2)_vs2.setLength(2);
+  foe.corr.lerp(_vs2,.3);
+}
+// undefined: the camera has no opinion (not running, no recent frame, friend not in view) → fall back to the hit spheres
+function visionHit(ray){
+  if(visionState!=='on'||performance.now()-V.lastT>350||!V.match)return undefined;
+  const t=Math.max(.3,_vs2.copy(foe.g.position).sub(ray.origin).dot(ray.direction));const s=toScreen(_vs1.copy(ray.origin).addScaledVector(ray.direction,t));
+  if(!s)return null;const x=s.x*V.A,y=s.y,m=V.match;
+  if(Math.hypot(x-m.head.x,y-m.head.y)<m.head.r)return{head:true,t};
+  if(m.body&&inPoly(x,y,m.body))return{head:false,t};
+  return null;
+}
+// desktop demo: a burglar model stands where the friend is reported, head at the group origin like a real friend's head;
+// the capsule, ring and tag are hidden so the pose model sees a plain person, as the phone camera would
+function foeStandIn(){const e=makeBurglar();foe.g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(e.g);foe.simY=-(b.max.y-b.min.y-.12);e.g.position.y=foe.simY;e.g.rotation.y=Math.PI;foe.simE=e;
+  for(const c of foe.g.children)c.visible=false;foe.g.add(e.g);playAnim(e,'walk',0)}
+function drawVision(x,W,H){
+  if(!(SIM||MAPDBG)||!VS||phase!=='hunt')return;x.save();x.lineWidth=2;x.font='600 12px Barlow,sans-serif';x.fillStyle='#7f7';
+  x.fillText(`vision ${visionState} ${V.cost.toFixed(0)} ms · ${V.poses.length} seen${V.match?' · LOCK':''} · corr ${foe.corr.length().toFixed(2)} m`,10,H*.42);
+  const kx=W/V.A;for(const p of V.poses){const m=p===V.match;x.strokeStyle=m?'#4f4':'#aaa';x.beginPath();x.arc(p.head.x*kx,p.head.y*H,p.head.r*H,0,Math.PI*2);x.stroke();
+    if(p.body){x.beginPath();p.body.forEach((q,i)=>i?x.lineTo(q.x*kx,q.y*H):x.moveTo(q.x*kx,q.y*H));x.closePath();x.stroke()}}
+  x.restore();
 }
 // is a real surface (wall, door, cupboard) between me and that distance along the aim line?
 function occludedAt(ray,dist){
@@ -1435,6 +1550,7 @@ function occludedAt(ray,dist){
 }
 function foeHitTest(ray){
   if(!foe.g||!foe.seen||foe.down||phase!=='hunt')return null;
+  const vh=visionHit(ray);if(vh!==undefined)return vh; // the camera saw a person: its verdict is final
   let best=null,bt=1e9;
   for(const hb of foe.hit){const c=hb.o.clone().applyMatrix4(foe.g.matrixWorld);if(ray.distanceSqToPoint(c)<hb.r*hb.r*1.2){const t=c.sub(ray.origin).dot(ray.direction);if(t>0&&(t<bt||(t<bt+.3&&hb.head))){bt=t;best=hb}}}
   if(!best||occludedAt(ray,bt))return null;return{head:!!best.head,t:bt};
@@ -1463,7 +1579,8 @@ function updVsLoop(dt){
 let lastLoop=0;
 function loop(time,frame){
   lastLoop=performance.now();const dt=Math.min(clock.getDelta(),.1)*(SIM?(window.__ts??1):1); // __ts: slow-motion for checking animations in the demo
-  if(frame){const vp=frame.getViewerPose(ref);if(vp){const p=vp.transform.position,o=vp.transform.orientation;head.pos.set(p.x,p.y,p.z);head.quat.set(o.x,o.y,o.z,o.w);if(hasDepth&&vp.views[0])updDepth(frame,vp.views[0])}if(phase==='scan')collect(frame);roomWalked()}
+  frameDI=null;xrView=null;
+  if(frame){const vp=frame.getViewerPose(ref);if(vp){xrView=vp.views[0];const p=vp.transform.position,o=vp.transform.orientation;head.pos.set(p.x,p.y,p.z);head.quat.set(o.x,o.y,o.z,o.w);if(hasDepth&&vp.views[0])updDepth(frame,vp.views[0])}if(phase==='scan')collect(frame);roomWalked()}
   else if(SIM){simMove(dt);head.pos.copy(camera.position);head.quat.copy(camera.quaternion);simDepth();roomWalked()}
   drawWalls(dt,phase==='scan'||MAPDBG);if(phase==='scan'){scanUiT-=dt;if(scanUiT<=0){scanUiT=.5;const a=mappedArea(),w=tallCount();$('wcnt').textContent=w;$('area').textContent=a.toFixed(1);
     const k=SIM?1:Math.min(1,.5*Math.min(a/4,1)+.5*Math.min(w/12,1));$('scanBar').style.width=(k*100).toFixed(0)+'%';$('scanBar').classList.toggle('ok',k>=1);$('hunt').classList.toggle('ready',k>=1);
@@ -1479,6 +1596,7 @@ function loop(time,frame){
   if(trigger&&GUNS[gunId].auto&&phase==='hunt'){autoT-=dt;while(autoT<=0&&trigger){fire();autoT+=GUNS[gunId].rate}}
   updFx(dt);swayGun(dt);updFx2d(dt);
   renderer.render(scene,camera);
+  if(VS)visionStep();
 }
 
 /* ---------- input ---------- */
