@@ -29,6 +29,8 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #row>button{flex:1}
 #vsBtn{width:100%;min-height:54px;margin-top:10px;border:1px solid rgba(255,42,31,.7);border-radius:14px;background:rgba(255,42,31,.16);color:#fff;font:800 22px/1 "Big Shoulders Display",sans-serif;letter-spacing:.05em}
 #vsBtn small{display:block;font:600 10px/1 Barlow,sans-serif;letter-spacing:.1em;color:#ffb3ad;margin-top:5px}
+#lepBtn{width:100%;min-height:54px;margin-top:10px;border:1px solid rgba(72,196,96,.7);border-radius:14px;background:rgba(40,170,70,.16);color:#fff;font:800 22px/1 "Big Shoulders Display",sans-serif;letter-spacing:.05em}
+#lepBtn small{display:block;font:600 10px/1 Barlow,sans-serif;letter-spacing:.1em;color:#9fe3ad;margin-top:5px}
 .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffcf4d,#ff8a1f);border-radius:99px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
 .bar i.ok{background:linear-gradient(90deg,#7fd17f,#3fbf6f)}
@@ -186,18 +188,20 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="rank"><div class="rt"><b>LEVEL <span id="rkLvl">1</span><span id="rkName">ROOKIE</span></b><small id="rkStreak"></small></div><div class="bar"><i id="rkBar"></i></div><div class="rx"><small id="rkXp">0 / 100 XP</small><small id="rkNext">NEXT: NIGHT OWL</small></div></div>
   <button id="play" type="button" disabled>Checking your phone…</button>
   <button id="vsBtn" type="button">VERSUS<small>1 V 1 WITH A FRIEND, SAME HOUSE</small></button>
+  <button id="lepBtn" type="button">LEPRECHAUNS<small>GNOMES POP UP · THE FASTER YOU SHOOT, THE MORE POINTS</small></button>
   <div id="row">
     <button id="shopBtn" type="button">GUN SHOP <span class="cash" id="homeCash">$0</span></button>
     <button id="setBtn" type="button">SETTINGS</button>
   </div>
   <div id="missions"><h3>TODAY'S MISSIONS</h3><div id="msList"></div></div>
-  <div id="best" class="hide"><span><b id="bWave">0</b>BEST WAVE</span><span><b id="bKills">0</b>DROPPED</span><span id="bVsWrap" class="hide"><b id="bVs">0–0</b>VERSUS W–L</span></div>
+  <div id="best" class="hide"><span><b id="bWave">0</b>BEST WAVE</span><span><b id="bKills">0</b>DROPPED</span><span id="bVsWrap" class="hide"><b id="bVs">0–0</b>VERSUS W–L</span><span id="bLepWrap" class="hide"><b id="bLep">0</b>GNOME BEST</span></div>
   <div id="status"></div>
   <details><summary>How to play</summary>
     <ul>
       <li>Android phone with Chrome and Google Play Services for AR. Headphones, lights dimmed, sound on.</li>
       <li>Scan first: walk slowly through every room and sweep the camera over floors, walls and doorways. The more corners it finds, the better they hide.</li>
       <li>Tap FIRE, or hold it on a full-auto gun. Swipe down anywhere to reload. Headshots count double.</li>
+      <li>Leprechauns: garden-gnome leprechauns pop up around you and bounce for a few seconds. 100 points the instant one appears, fewer the longer it bounces, a bonus for a hat shot and for being quick. 75 seconds, highest score wins.</li>
       <li>Versus: one phone creates a game, the other joins with the code or the invite link. Stand together, hold the phones together, both tap SYNC, split up. Three minutes, most points wins.</li>
       <li>Clear the floor first and keep your eyes up when you walk.</li>
     </ul>
@@ -297,6 +301,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const $=id=>document.getElementById(id);
 const ov=$('ov'),gunEl=$('gun'),ret=$('ret'),msgEl=$('msg');
 const SIM=new URLSearchParams(location.search).has('sim'),MAPDBG=new URLSearchParams(location.search).has('map');
+let MODE=new URLSearchParams(location.search).has('lep')?'lep':'burglar'; // 'burglar' (solo hunt) or 'lep' (leprechaun pop-ups); versus is VS
 const rand=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const vib=p=>{try{if(opt.vib!==false&&navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -364,7 +369,7 @@ const SAVE_KEY='crib.save.v1';
 let save=(()=>{try{const v=JSON.parse(localStorage.getItem(SAVE_KEY));if(v&&Array.isArray(v.owned))return v}catch(e){}return{owned:['pistol'],cash:0}})();
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
 save.opt=Object.assign({vol:90,vib:true,lefty:false,tapFire:false,scares:true},save.opt||{});
-save.stats=Object.assign({bestWave:0,bestScore:0,kills:0,wins:0,losses:0,hunts:0,xp:0,headshots:0,bestCombo:0},save.stats||{});
+save.stats=Object.assign({bestWave:0,bestScore:0,kills:0,wins:0,losses:0,hunts:0,xp:0,headshots:0,bestCombo:0,lepBest:0,gnomes:0},save.stats||{});
 const opt=save.opt,stats=save.stats;
 /* settings */
 function applyOpt(){ov.classList.toggle('lefty',!!opt.lefty);if(master)master.gain.value=.9*opt.vol/100}
@@ -375,7 +380,7 @@ function openSet(){
   $('set').hidden=false;$('set').scrollTop=0;
 }
 function updBest(){
-  const vs=stats.wins+stats.losses>0;$('best').classList.toggle('hide',!(stats.hunts>0||vs));$('bVsWrap').classList.toggle('hide',!vs);
+  const vs=stats.wins+stats.losses>0;$('best').classList.toggle('hide',!(stats.hunts>0||vs||stats.lepBest>0));$('bVsWrap').classList.toggle('hide',!vs);$('bLepWrap').classList.toggle('hide',!stats.lepBest);$('bLep').textContent=stats.lepBest;
   $('bWave').textContent=stats.bestWave;$('bKills').textContent=stats.kills;$('bVs').textContent=`${stats.wins}–${stats.losses}`;
   renderRank();renderMissions();
 }
@@ -559,6 +564,11 @@ function sfxReload(empty){if(!ac)return;const t=ac.currentTime;
 function sfxClick(hi=1){if(!ac)return;const t=ac.currentTime,n=noise(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='bandpass';f.frequency.value=2500*hi;f.Q.value=4;env(g,t,.001,.6,.05);n.connect(f).connect(g).connect(master);n.start(t);n.stop(t+.1)}
 function tone(f,t,d,g0=.25,type='sine',dst){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(g0,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(dst||master);o.start(t);o.stop(t+d+.02)}
 function sfxFanfare(){if(!ac)return;const t=ac.currentTime;[[523,0],[659,.11],[784,.22],[1047,.36]].forEach(([f,o])=>{tone(f,t+o,.5,.22,'triangle');tone(f*2,t+o,.3,.06)});tone(1047,t+.6,.9,.18,'triangle');tone(1319,t+.6,.9,.12,'triangle')}
+function sfxPop(v){if(!ac)return;const t=ac.currentTime,p=panner(v,.5);tone(320,t,.14,.3,'sine',p);const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(1100,t+.09);env(g,t,.005,.35,.12);o.connect(g).connect(p);o.start(t);o.stop(t+.2)}
+function sfxBoing(v,h=1){if(!ac)return;const t=ac.currentTime,p=panner(v,.3),o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(150*h,t);o.frequency.exponentialRampToValueAtTime(330*h,t+.07);o.frequency.exponentialRampToValueAtTime(190*h,t+.2);env(g,t,.008,.14,.22);o.connect(g).connect(p);o.start(t);o.stop(t+.3)}
+function sfxShatter(v){if(!ac)return;const t=ac.currentTime,p=panner(v,.6),n=noise(),hp=ac.createBiquadFilter(),g=ac.createGain();hp.type='highpass';hp.frequency.value=2200;env(g,t,.004,.6,.3);n.connect(hp).connect(g).connect(p);n.start(t);n.stop(t+.4);
+  for(let i=0;i<4;i++)tone(rand(1800,4200),t+i*.03+rand(0,.04),.25,.08,'sine',p)}
+function sfxVanish(v){if(!ac)return;const t=ac.currentTime,p=panner(v,.5),o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(760,t);o.frequency.exponentialRampToValueAtTime(160,t+.28);env(g,t,.01,.22,.3);o.connect(g).connect(p);o.start(t);o.stop(t+.35)}
 function sfxChime(){if(!ac)return;const t=ac.currentTime;tone(880,t,.35,.2,'triangle');tone(1175,t+.13,.5,.2,'triangle');tone(1760,t+.13,.5,.05)}
 function sfxWave(){if(!ac)return;const t=ac.currentTime;tone(392,t,.3,.2,'triangle');tone(523,t+.16,.6,.22,'triangle');tone(659,t+.16,.6,.1,'triangle')}
 function sfxBlip(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=880;env(g,t,.005,.12,.12);o.connect(g).connect(master);o.start(t);o.stop(t+.2)}
@@ -624,6 +634,28 @@ function makeCrawler(){
   const hd=new THREE.Group();hd.position.set(0,.3,.38);const h=new THREE.Mesh(G.head,m.body);h.scale.set(.9,.8,1);hd.add(h);eyes(hd,m,[[-.05,.03,.1],[.05,.03,.1],[-.025,.07,.1],[.025,.07,.1]],.09);body.add(hd);
   const legs=[];for(let i=0;i<6;i++){const s=i%2?1:-1,z=-.25+Math.floor(i/2)*.25;const p=new THREE.Group();p.position.set(.18*s,.26,z);const l=new THREE.Mesh(G.cleg,m.body);l.position.set(.17*s,-.05,0);l.rotation.z=1.0*s;p.add(l);body.add(p);legs.push(p)}
   return{g,body,legs,hd,m,hit:[{o:new THREE.Vector3(0,.25,.1),r:.42,head:false}],twT:0}
+}
+/* leprechaun: a garden-gnome statue, built from primitives (low-poly, flat shaded), about 55 cm tall */
+const LEPC=[{hat:0x1f9a3f,coat:0x2d7d3a,beard:0xe0671d},{hat:0x1f9a3f,coat:0x3a8f49,beard:0xf2ece2},{hat:0x158a46,coat:0x2b6f34,beard:0xb8541f},{hat:0xd93a2a,coat:0x2d7d3a,beard:0xf2ece2}];
+function makeLep(){
+  const c=pick(LEPC),g=new THREE.Group(),body=new THREE.Group();g.add(body);
+  const M=col=>new THREE.MeshStandardMaterial({color:col,roughness:.65,flatShading:true,transparent:true}),mats=[];
+  const add=(geo,mat,x,y,z,parent=body)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);mats.push(mat);return m};
+  const hat=M(c.hat),coat=M(c.coat),skin=M(0xf0c8a4),beard=M(c.beard),dark=M(0x1b1a1a),gold=M(0xe7b544),boot=M(0x3b2416),trou=M(0x2a3f6b);
+  const sh=new THREE.Mesh(G.shadow,new THREE.MeshBasicMaterial({map:G.shadowTex,transparent:true,depthWrite:false}));sh.scale.setScalar(.55);sh.position.y=.005;g.add(sh);mats.push(sh.material);
+  for(const s of [-1,1]){add(new THREE.CylinderGeometry(.035,.04,.09,7),trou,.045*s,.075,0);add(new THREE.BoxGeometry(.075,.045,.11),boot,.045*s,.025,.02)}
+  add(new THREE.CylinderGeometry(.085,.13,.24,9),coat,0,.23,0);                  // coat
+  add(new THREE.CylinderGeometry(.125,.13,.03,9),dark,0,.165,0);                 // belt
+  add(new THREE.BoxGeometry(.045,.04,.015),gold,0,.165,.125);                    // buckle
+  for(const s of [-1,1]){const a=add(new THREE.CapsuleGeometry(.028,.13,3,6),coat,.115*s,.26,.02);a.rotation.z=.55*s;a.rotation.x=-.4;add(new THREE.SphereGeometry(.03,7,5),skin,.15*s,.19,.08)}
+  add(new THREE.SphereGeometry(.085,10,8),skin,0,.405,0);                        // head
+  add(new THREE.SphereGeometry(.022,6,5),skin,0,.4,.085);                        // nose
+  const bd=add(new THREE.ConeGeometry(.08,.18,8),beard,0,.3,.055);bd.rotation.x=Math.PI+.25; // beard
+  for(const s of [-1,1])add(new THREE.SphereGeometry(.011,5,4),dark,.03*s,.425,.078);
+  add(new THREE.CylinderGeometry(.115,.125,.02,10),hat,0,.455,0);                // brim
+  const h=add(new THREE.ConeGeometry(.1,.3,9),hat,0,.6,-.01);h.rotation.x=-.12;   // hat
+  add(new THREE.TorusGeometry(.1,.012,5,10),dark,0,.47,0).rotation.x=Math.PI/2;  // hat band
+  return{g,body,mats,H:.75,hit:[{o:new THREE.Vector3(0,.22,0),r:.28},{o:new THREE.Vector3(0,.47,0),r:.2,head:true}],twT:0,kind:'lep',snd:{p:null,growl(){},stop(){}},spot:{busy:false},cols:[c.hat,c.coat,c.beard,0xf0c8a4]};
 }
 function setOpacity(e,o){if(e.mats){for(const m of e.mats)m.opacity=o;return}e.m.body.opacity=o;e.m.eye.opacity=o;e.m.glow.opacity=o;e.m.shadow.opacity=o}
 /* ---------- burglars (rigged, animated GLB models) ---------- */
@@ -784,7 +816,7 @@ function startSim(){
   addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')trigger=false});
   const _d={bodyHidden,freeC,nearWall,findPath,pathLen,findCorners,mappedArea,tallCount,losTall,get ROOM(){return ROOM},get levels(){return levels},get floorY(){return floorY},set floorY(v){floorY=v},get eyeH(){return eyeH},set eyeH(v){eyeH=v},checkLevel,wallCount,findPath,los,spots,pickBurglarSpot,openShop,get save(){return save},addCash,switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp},
     simFrame,simW2L,align,foe,me,doSync,toW,fromW,VSC,get synced(){return synced},get peer(){return peerId},get isHost(){return isHost},get count(){return vsCount},startCount,rotY,yawOf,
-    GUNS,ART,doReload,parts,gameOver,stats,opt,damage,track,addXp,missions,banner,combo,coach,V,loadVision,get visionState(){return visionState},visionStep,poseShape,matchFoe,correctFoe,foeStandIn,toScreen,get vision(){return vision},get coachStep(){return coachStep},get room(){return room},get lostT(){return lostT},get vsStarted(){return vsStarted},get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
+    GUNS,ART,doReload,parts,gameOver,stats,opt,damage,track,addXp,missions,banner,combo,coach,LEP,makeLep,spawnLep,lepHit,lepEnd,get MODE(){return MODE},set MODE(v){MODE=v},get lepLeft(){return lepLeft},set lepLeft(v){lepLeft=v},get lepHits(){return lepHits},get lepEsc(){return lepEsc},V,loadVision,get visionState(){return visionState},visionStep,poseShape,matchFoe,correctFoe,foeStandIn,toScreen,get vision(){return vision},get coachStep(){return coachStep},get room(){return room},get lostT(){return lostT},get vsStarted(){return vsStarted},get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
   // a function, not a plain object: MediaPipe's wasm glue calls a global dbg(...) for its debug prints, and a bare object there throws
   window.dbg=Object.defineProperties(function dbg(){},Object.getOwnPropertyDescriptors(_d));
   setInterval(()=>{if(performance.now()-lastLoop>150)loop(performance.now(),null)},50); // keep a background tab ticking, for two-tab versus tests
@@ -1039,14 +1071,15 @@ function beginHunt(){
   for(const s of spots){s.m.visible=false;s.busy=false}scanRet.visible=false;
   hp=3;score=0;wave=0;runCash=0;refreshWpn();resetAmmo();trigger=false;reloading=false;dread=0;scareT=rand(8,14);resetRun();
   drawHud();show(null);$('hud').classList.remove('hide');gunEl.classList.remove('hide');$('top').classList.remove('hide');
-  if(drone)drone.gain.setTargetAtTime(1,ac.currentTime,2);
+  if(drone)drone.gain.setTargetAtTime(MODE==='lep'?0:1,ac.currentTime,2);
   nextWave();dayStreak();
-  coachStep=-1;if(!save.coach)setTimeout(()=>{if(phase==='hunt'&&!VS)coach(0,7)},1500);
+  coachStep=-1;if(!save.coach&&MODE!=='lep')setTimeout(()=>{if(phase==='hunt'&&!VS)coach(0,7)},1500);
+  if(MODE==='lep')lepStart();
 }
-function nextWave(){wave++;toSpawn=Math.min(1+wave,8);maxAlive=Math.min(1+Math.floor(wave/2),3);spawnT=2.5;gapT=0;$('wave').textContent='Wave '+wave;say(wave===1?'Something is in here with you. Find it.':`Wave ${wave}. More of them.`,4);track('wave',wave)}
+function nextWave(){if(MODE==='lep')return;wave++;toSpawn=Math.min(1+wave,8);maxAlive=Math.min(1+Math.floor(wave/2),3);spawnT=2.5;gapT=0;$('wave').textContent='Wave '+wave;say(wave===1?'Something is in here with you. Find it.':`Wave ${wave}. More of them.`,4);track('wave',wave)}
 function drawHud(){
   const hpEl=$('hp'),N=VS?VSC.hp:3;if(hpEl.children.length!==N)hpEl.innerHTML='<i></i>'.repeat(N);
-  [...hpEl.children].forEach((h,i)=>h.classList.toggle('off',i>=hp));
+  [...hpEl.children].forEach((h,i)=>h.classList.toggle('off',i>=hp));hpEl.classList.toggle('hide',MODE==='lep'&&!VS);
   $('wave').classList.toggle('hide',VS&&!vsStarted);$('score').classList.toggle('hide',VS);$('vsTop').classList.toggle('hide',!VS);if(VS)$('wave').textContent=fmtT(vsLeft);
   if(VS){$('myK').textContent=me.kills;$('foeK').textContent=foe.kills;$('foeNm').textContent=foe.name}else $('score').textContent=score;
   $('mag').textContent=mag;$('res').textContent=res;$('rel').classList.toggle('need',mag===0&&!reloading);const own=Object.keys(GUNS).filter(owns),o=own[(own.indexOf(gunId)+1)%own.length]||'pistol';$('wpnName').textContent=GUNS[o].name}
@@ -1089,6 +1122,7 @@ function emerge(e){e.state='emerge';e.t=0;e.g.visible=true;e.g.scale.set(1,.01,1
 function updEnemy(e,dt){
   e.t+=dt;const g=e.g,d=flat(g.position,head.pos);
   if(e.snd.p)setP(e.snd.p,g.position,e.kind==='crawler'?.3:1.5);
+  if(e.kind==='lep'){updLep(e,dt);return}
   if(e.kind==='burglar'){updBurglar(e,dt,d);e.mixer.update(dt);return}
   if(e.state==='lurk'){
     e.lurk+=dt;const ang=angleTo(g.position);
@@ -1143,13 +1177,16 @@ function gameOver(){
   show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');animateSummary();
   if(drone)drone.gain.setTargetAtTime(0,ac.currentTime,1);
 }
-function puff(pos){
+function puff(pos,color=0x050505){
   const n=40,geo=new THREE.BufferGeometry(),p=new Float32Array(n*3),v=[];
   for(let i=0;i<n;i++){p[i*3]=pos.x;p[i*3+1]=pos.y;p[i*3+2]=pos.z;v.push(new THREE.Vector3(rand(-1,1),rand(0,1.6),rand(-1,1)).multiplyScalar(rand(.4,1.4)))}
   geo.setAttribute('position',new THREE.BufferAttribute(p,3));
-  const pts=new THREE.Points(geo,new THREE.PointsMaterial({color:0x050505,size:.06,transparent:true,depthWrite:false}));scene.add(pts);fx.push({pts,v,t:0});
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({color,size:.06,transparent:true,depthWrite:false}));scene.add(pts);fx.push({pts,v,t:0});
 }
+const shards=[];
+function shatter(e){const c=hbPos(e,e.hit[0]);for(let i=0;i<10;i++){const sz=rand(.025,.06),m=new THREE.Mesh(new THREE.BoxGeometry(sz,sz*rand(.5,1.2),sz),new THREE.MeshStandardMaterial({color:pick(e.cols),roughness:.7,flatShading:true,transparent:true}));m.position.copy(c).add(new THREE.Vector3(rand(-.1,.1),rand(-.15,.15),rand(-.1,.1)));scene.add(m);shards.push({m,v:new THREE.Vector3(rand(-1.4,1.4),rand(1,3),rand(-1.4,1.4)),r:new THREE.Vector3(rand(-9,9),rand(-9,9),rand(-9,9)),t:0,y0:e.g.position.y})}}
 function updFx(dt){
+  for(const s of [...shards]){s.t+=dt;s.v.y-=9*dt;s.m.position.addScaledVector(s.v,dt);if(s.m.position.y<s.y0+.02){s.m.position.y=s.y0+.02;s.v.y*=-.35;s.v.x*=.6;s.v.z*=.6}s.m.rotation.x+=s.r.x*dt;s.m.rotation.y+=s.r.y*dt;s.m.rotation.z+=s.r.z*dt;s.m.material.opacity=Math.max(0,1.4-s.t);if(s.t>1.4){scene.remove(s.m);s.m.geometry.dispose();shards.splice(shards.indexOf(s),1)}}
   for(const f of [...fx]){f.t+=dt;const a=f.pts.geometry.attributes.position;for(let i=0;i<f.v.length;i++){f.v[i].y-=2.5*dt;a.array[i*3]+=f.v[i].x*dt;a.array[i*3+1]+=f.v[i].y*dt;a.array[i*3+2]+=f.v[i].z*dt}a.needsUpdate=true;f.pts.material.opacity=Math.max(0,1-f.t/1.2);if(f.t>1.2){scene.remove(f.pts);f.pts.geometry.dispose();fx.splice(fx.indexOf(f),1)}}
   if(ghost&&ghost.g.visible){if(ghost.mixer)ghost.mixer.update(dt);ghostT-=dt;setOpacity(ghost,Math.random()<.3?.2:1);face(ghost.g);if(ghostT<=0)ghost.g.visible=false}
 }
@@ -1169,6 +1206,7 @@ function updDread(dt,near){
 }
 function updHunt(dt){
   if(VS)return updVersus(dt);
+  if(MODE==='lep')return updLepRound(dt);
   const alive=enemies.filter(e=>e.state!=='dying').length;
   if(gapT>0){gapT-=dt;if(gapT<=0)nextWave()}
   else{spawnT-=dt;if(toSpawn>0&&alive<maxAlive&&spawnT<=0){if(spawnEnemy())toSpawn--;spawnT=rand(4,8)}
@@ -1185,6 +1223,81 @@ function updHunt(dt){
   ret.classList.toggle('on',on);
 }
 
+/* ---------- leprechaun mode: garden-gnome leprechauns pop up around you and bounce; the faster you shoot, the more points ---------- */
+const LEP={secs:75,life0:5.5,life1:3.5,gap0:2.3,gap1:.75,quick:.8,base:100,floor:20,quickBonus:50};
+let lepLeft=0,lepSpawnT=0,lepHits=0,lepEsc=0,lepFast=0,lepBeep=0,lepLast=0;
+function lepStart(){
+  lepLeft=LEP.secs;lepSpawnT=1.2;lepHits=0;lepEsc=0;lepFast=0;lepBeep=0;lepLast=0;$('wave').textContent=fmtT(lepLeft);
+  say('Gnomes. They pop up anywhere. Shoot them the moment they show.',4);banner('LEPRECHAUNS','Fast shot: 100 · slow shot: 20 · hat shot ×2',2.6);sfxChime();
+}
+const lepProg=()=>clamp(1-lepLeft/LEP.secs,0,1);
+// a spot 1.5-6 m away that you could see from here, mostly in front of you, sometimes behind
+function pickLepSpot(){
+  const behind=Math.random()<.3,cand=[];
+  const ok=v=>{const d=flat(v,head.pos);if(d<1.5||d>6)return false;if(!losTall(head.pos,v))return false;const a=angleTo(v);if(behind?a<1.6:a>1.05)return false;
+    for(const e of enemies)if(e.state!=='dying'&&flat(e.g.position,v)<.9)return false;return true};
+  let n=0;for(const c of ROOM.values()){if(!freeC(c)||nearWall(c.i,c.j,1))continue;_v.set((c.i+.5)*CELL,floorY,(c.j+.5)*CELL);if(ok(_v)&&(cand.length<40||Math.random()<40/++n))cand.length<40?cand.push(_v.clone()):cand[Math.floor(Math.random()*40)]=_v.clone()}
+  for(const s of spots)if(!s.busy&&isFloor(s)&&ok(s.pos))cand.push(s.pos.clone());
+  if(!cand.length){const s=pickSpot(1.5,7,false,isFloor);return s?s.pos.clone():null}
+  return pick(cand);
+}
+function spawnLep(){
+  const p=pickLepSpot();if(!p)return false;
+  const e=makeLep();const k=lepProg();
+  Object.assign(e,{state:'bounce',t:0,hop:0,hopP:rand(.5,.62),hopH:rand(.28,.5),life:LEP.life0+(LEP.life1-LEP.life0)*k,sq:0,wob:rand(0,6.28)});
+  e.g.position.set(p.x,floorY,p.z);e.g.scale.setScalar(.01);face(e.g);scene.add(e.g);enemies.push(e);sfxPop(e.g.position);vib(12);return true;
+}
+function updLep(e,dt){
+  const g=e.g;
+  if(e.state==='bounce'){
+    const s=e.t<.3?1.18*Math.sin(e.t/.3*Math.PI/2)**.6:1+.18*Math.max(0,1-(e.t-.3)/.2); // pops up with a little overshoot
+    e.hop+=dt;if(e.hop>=e.hopP){e.hop-=e.hopP;e.sq=1;sfxBoing(g.position,.9+Math.random()*.3)}
+    const u=e.hop/e.hopP,y=e.hopH*4*u*(1-u);g.position.y=floorY+y;
+    e.sq=Math.max(0,e.sq-dt*7);const vy=(1-2*u);                                   // squash on landing, stretch going up
+    g.scale.set(s*(1+e.sq*.25-vy*.06),s*(1-e.sq*.3+Math.abs(vy)*.12),s*(1+e.sq*.25-vy*.06));
+    face(g);g.rotation.y+=Math.sin(e.t*9+e.wob)*.12;g.rotation.z=Math.sin(e.t*6+e.wob)*.05;
+    if(e.t>e.life){e.state='leave';e.t=0;lepEsc++;combo.n=0;combo.t=0;showCombo();sfxVanish(g.position);puff(g.position.clone().setY(g.position.y+.3),0x9fe3ad)}
+  }else if(e.state==='leave'){
+    const k=Math.min(1,e.t/.28);g.scale.set((1-k)*1.3+.01,Math.max(.01,1-k),(1-k)*1.3+.01);if(k>=1)removeEnemy(e);
+  }else if(e.state==='dying'){
+    if(e.t>.05)removeEnemy(e);                                                       // the shards carry the moment
+  }
+}
+// points: 100 the instant he shows, down to 20 at the end of his bounce; +50 inside 0.8 s; hat shot doubles; chains multiply up to ×4
+function lepHit(e,hs){
+  const age=e.t,k=clamp(1-age/e.life,0,1),quick=age<LEP.quick;
+  let pts=Math.round((LEP.floor+(LEP.base-LEP.floor)*k)/10)*10;if(quick)pts+=LEP.quickBonus;if(hs)pts*=2;
+  combo.n=combo.t>0?combo.n+1:1;combo.t=3;const mult=Math.min(combo.n,4);pts*=mult;showCombo();
+  runBestCombo=Math.max(runBestCombo,combo.n);stats.bestCombo=Math.max(stats.bestCombo,combo.n);if(combo.n>=2)track('combo',combo.n);
+  score+=pts;lepHits++;stats.gnomes++;if(!lepFast||age<lepFast)lepFast=age;if(hs){stats.headshots++;runHeads++;track('heads',1)}
+  const cash=4+(quick?4:0)+(hs?2:0);addCash(cash);runCash+=cash;addXp(5+(quick?5:0)+(hs?5:0));
+  const hm=$('hitm');hm.textContent=hs?'HAT SHOT':quick?'QUICK!':'SMASH';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);
+  pop(`+${pts}${mult>1?' ×'+mult:''}`,hs?'#ffcf4d':quick?'#9fe3ad':'#fff');sfxShatter(e.g.position);shatter(e);puff(hbPos(e,e.hit[0]),0xd9d3c7);
+  e.state='dying';e.t=0;e.g.visible=false;e.spot.busy=false;
+  if(quick&&Math.random()<.4)say(pick(['Lightning.','Too quick for him.','Nice reflexes!']),1.2);drawHud();vib([20,15,40]);
+}
+function updLepRound(dt){
+  lepLeft-=dt;const w=$('wave');w.textContent=fmtT(lepLeft);w.classList.toggle('low',lepLeft<=10&&lepLeft>0);
+  if(lepLeft<=10&&lepLeft>0){const c=Math.ceil(lepLeft);if(c!==lepBeep){lepBeep=c;sfxBlip()}}
+  if(lepLeft<=0){lepEnd();return}
+  const k=lepProg(),alive=enemies.filter(e=>e.state==='bounce').length,maxA=1+Math.floor(k*3.2);
+  lepSpawnT-=dt;if(lepSpawnT<=0&&alive<maxA){if(spawnLep())lepSpawnT=rand(.75,1.3)*(LEP.gap0+(LEP.gap1-LEP.gap0)*k);else lepSpawnT=.5}
+  if(combo.t>0){combo.t-=dt;if(combo.t<=0){combo.n=0;showCombo()}}
+  for(const e of [...enemies])updEnemy(e,dt);
+  let on=false;const ray=new THREE.Ray(head.pos,head.fwd);
+  for(const e of enemies)if(e.state==='bounce')for(const hb of e.hit){const c=hbPos(e,hb);if(ray.distanceSqToPoint(c)<hb.r*hb.r)on=true}
+  ret.classList.toggle('on',on);
+}
+function lepEnd(){
+  phase='over';for(const e of [...enemies])removeEnemy(e);
+  $('again').classList.remove('hide');$('rescan').classList.remove('hide');$('rematch').classList.add('hide');
+  const best=score>stats.lepBest&&stats.lepBest>0,first=stats.lepBest===0;stats.lepBest=Math.max(stats.lepBest,score);
+  addXp(Math.min(60,lepHits*3));persist();combo.n=0;showCombo();updBest();
+  $('overH').textContent=best?'New record!':first?'Gnome hunter':lepHits>=20?'Garden cleared':pick(['Time!','They got away','Quick hands']);
+  $('stats').innerHTML=`<p class="sub">${best?`Your best gnome round yet: ${score} points.`:first?'Shoot them the second they pop. The clock starts when they show.':lepEsc>lepHits?'Half of them got away. Listen for the pop and turn fast.':pick(['Fast hands win this one.','The hat is worth double.','Chain them for the multiplier.'])}</p>`+summaryHtml([[score,'SCORE'],[lepHits,'GNOMES'],[lepEsc,'GOT AWAY'],[lepFast?lepFast.toFixed(2)+'s':'—','FASTEST']]);
+  show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');animateSummary();if(best)sfxFanfare();else sfxWave();
+}
+
 /* ---------- gun ---------- */
 function fire(){
   if(phase!=='hunt'||reloading||me.down>0)return;
@@ -1197,9 +1310,9 @@ function fire(){
   const dir=head.fwd.clone();if(G.spread){dir.x+=rand(-1,1)*G.spread;dir.y+=rand(-1,1)*G.spread;dir.z+=rand(-1,1)*G.spread;dir.normalize()}
   const ray=new THREE.Ray(head.pos.clone(),dir);let best=null,bt=1e9,hs=false;
   if(VS){vsFire(ray,G);if(mag===0)$('rel').classList.add('need');return}
-  for(const e of enemies){if(e.state!=='stalk'&&e.state!=='emerge'&&e.state!=='notice')continue;
+  for(const e of enemies){if(e.state!=='stalk'&&e.state!=='emerge'&&e.state!=='notice'&&e.state!=='bounce')continue;
     for(const hb of e.hit){const c=hbPos(e,hb);if(ray.distanceSqToPoint(c)<hb.r*hb.r*1.2){const t=c.sub(ray.origin).dot(ray.direction);if(t>0&&(t<bt||(t<bt+.3&&hb.head))){bt=t;best=e;hs=!!hb.head}}}}
-  if(best)damage(best,hs);
+  if(best){if(best.kind==='lep')lepHit(best,hs);else damage(best,hs)}
   if(mag===0)$('rel').classList.add('need');
 }
 function damage(e,hs){
@@ -1699,7 +1812,8 @@ else if(!navigator.xr){arNo=true;play.textContent='AR not available';$('status')
 else navigator.xr.isSessionSupported('immersive-ar').then(ok=>{
   if(ok){arOk=true;if(loaded)refreshPlay();else play.textContent='Loading bad guys…'}else{arNo=true;play.textContent='AR not supported here';$('status').textContent='Use Chrome on an Android phone with Google Play Services for AR.'}
 }).catch(()=>{arNo=true;play.textContent='AR not available'});
-play.addEventListener('click',startAR);
+play.addEventListener('click',()=>{MODE='burglar';startAR()});
+$('lepBtn').addEventListener('click',()=>{MODE='lep';if(SIM)startSim();else if(arOk)startAR();else toast('AR is not available on this device.')});
 </script>
 </body>
 </html>
