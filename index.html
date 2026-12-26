@@ -33,6 +33,8 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #lepBtn small{display:block;font:600 10px/1 Barlow,sans-serif;letter-spacing:.1em;color:#9fe3ad;margin-top:5px}
 #clownBtn{width:100%;min-height:54px;margin-top:10px;border:1px solid rgba(255,190,60,.7);border-radius:14px;background:rgba(230,120,30,.16);color:#fff;font:800 22px/1 "Big Shoulders Display",sans-serif;letter-spacing:.05em}
 #clownBtn small{display:block;font:600 10px/1 Barlow,sans-serif;letter-spacing:.1em;color:#ffd58a;margin-top:5px}
+#zombieBtn{width:100%;min-height:54px;margin-top:10px;border:1px solid rgba(140,170,120,.7);border-radius:14px;background:rgba(90,120,70,.18);color:#fff;font:800 22px/1 "Big Shoulders Display",sans-serif;letter-spacing:.05em}
+#zombieBtn small{display:block;font:600 10px/1 Barlow,sans-serif;letter-spacing:.1em;color:#bfd4a8;margin-top:5px}
 .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffcf4d,#ff8a1f);border-radius:99px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
 .bar i.ok{background:linear-gradient(90deg,#7fd17f,#3fbf6f)}
@@ -190,6 +192,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button id="vsBtn" type="button">VERSUS<small>1 V 1 WITH A FRIEND, SAME HOUSE</small></button>
   <button id="lepBtn" type="button">LEPRECHAUNS<small>GNOMES POP UP · THE FASTER YOU SHOOT, THE MORE POINTS</small></button>
   <button id="clownBtn" type="button">CLOWNS<small>THEY GOT IN, AND THEY THINK IT'S FUNNY</small></button>
+  <button id="zombieBtn" type="button">ZOMBIES<small>SLOW, HUNGRY, AND ONLY A HEADSHOT DROPS THEM IN ONE</small></button>
   <div id="row">
     <button id="shopBtn" type="button">ARMORY <small id="homeGun"></small></button>
     <button id="setBtn" type="button">SETTINGS</button>
@@ -203,6 +206,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
       <li>Scan first: walk slowly through every room and sweep the camera over floors, walls and doorways. The more corners it finds, the better they hide.</li>
       <li>Tap FIRE, or hold it on a full-auto gun. Swipe down anywhere to reload; ammunition never runs out. Headshots count double.</li>
       <li>Clowns: the same hunt, but it is a troupe of clowns hiding round your corners. They honk when they spot you.</li>
+      <li>Zombies: they shamble instead of run and take three body shots, but one headshot drops any of them.</li>
       <li>Leprechauns: garden-gnome leprechauns pop up around you and bounce for a few seconds. 100 points the instant one appears, fewer the longer it bounces, a bonus for a hat shot and for being quick. 75 seconds, highest score wins.</li>
       <li>Versus: one phone creates a game, the other joins with the code or the invite link. Stand together, hold the phones together, both tap SYNC, split up. Three minutes, most points wins.</li>
       <li>Clear the floor first and keep your eyes up when you walk.</li>
@@ -302,7 +306,13 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 const $=id=>document.getElementById(id);
 const ov=$('ov'),gunEl=$('gun'),ret=$('ret'),msgEl=$('msg');
 const SIM=new URLSearchParams(location.search).has('sim'),MAPDBG=new URLSearchParams(location.search).has('map');
-const _qs=new URLSearchParams(location.search);let MODE=_qs.has('lep')?'lep':_qs.has('clown')?'clown':'burglar'; // 'burglar' (solo hunt), 'clown' (the same hunt with clown models) or 'lep' (leprechaun pop-ups); versus is VS
+const _qs=new URLSearchParams(location.search);let MODE=_qs.has('lep')?'lep':_qs.has('clown')?'clown':_qs.has('zombie')?'zombie':'burglar'; // 'burglar' (solo hunt), 'clown' and 'zombie' (the same hunt with other models and rules) or 'lep' (leprechaun pop-ups); versus is VS
+// per-mode copy and sounds for the hunt (the functions are hoisted, so this can sit before them)
+const FLAVOR={
+  burglar:{notice:['He sees you!','Shoot!','Here he comes!'],wave1:'Something is in here with you. Find it.',over:['They got you','Close one','Back to the door'],sting:v=>sfxSting(v),creak:v=>sfxCreak(v)},
+  clown:{notice:['Honk honk.','He thinks this is funny.','Here comes the circus.'],wave1:'Someone is giggling in the dark. Find him.',over:["The joke's on you",'Send in the clowns','Honk.'],sting:v=>sfxHonk(v),creak:v=>sfxHonk(v,1)},
+  zombie:{notice:['Hnnngh.','It smells you.','It comes. Slowly.'],wave1:'Something is dragging its feet in the dark.',over:['Bitten','They got in','One of them now'],sting:v=>sfxGroan(v),creak:v=>sfxGroan(v,.4)}};
+const FL=()=>FLAVOR[MODE]||FLAVOR.burglar;
 const rand=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.floor(Math.random()*a.length)], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const vib=p=>{try{if(opt.vib!==false&&navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -572,6 +582,8 @@ function sfxVanish(v){if(!ac)return;const t=ac.currentTime,p=panner(v,.5),o=ac.c
 function sfxChime(){if(!ac)return;const t=ac.currentTime;tone(880,t,.35,.2,'triangle');tone(1175,t+.13,.5,.2,'triangle');tone(1760,t+.13,.5,.05)}
 function sfxWave(){if(!ac)return;const t=ac.currentTime;tone(392,t,.3,.2,'triangle');tone(523,t+.16,.6,.22,'triangle');tone(659,t+.16,.6,.1,'triangle')}
 function sfxBlip(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=880;env(g,t,.005,.12,.12);o.connect(g).connect(master);o.start(t);o.stop(t+.2)}
+/* zombie groan: two detuned saws sliding down through a low-pass, with a slow wobble */
+function sfxGroan(v,vol=1){if(!ac)return;const t=ac.currentTime,p=panner(v,1.2),g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(420,t);lp.frequency.exponentialRampToValueAtTime(220,t+1.1);g.connect(lp);lp.connect(p);env(g,t,.18,.55*vol,1.1);const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5.5;lg.gain.value=4;lfo.connect(lg);for(const f of [78,117]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.8,t+1.2);lg.connect(o.frequency);o.connect(g);o.start(t);o.stop(t+1.35)}lfo.start(t);lfo.stop(t+1.35)}
 /* bulb horn: two honks, each a detuned pair of square waves with a quick wah */
 function sfxHonk(v,n=2){if(!ac)return;const t0=ac.currentTime,p=panner(v,1.2);for(let i=0;i<n;i++){const t=t0+i*.28,g=ac.createGain(),bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=3;bp.frequency.setValueAtTime(500,t);bp.frequency.exponentialRampToValueAtTime(1100,t+.08);bp.frequency.exponentialRampToValueAtTime(600,t+.22);g.connect(bp);bp.connect(p);env(g,t,.015,.5,.2);for(const f of [311,329]){const o=ac.createOscillator();o.type='square';o.frequency.setValueAtTime(f,t);o.frequency.setValueAtTime(f*.94,t+.14);o.connect(g);o.start(t);o.stop(t+.26)}}}
 function sfxSting(v){if(!ac)return;const t=ac.currentTime,p=panner(v,1.2),g=ac.createGain();g.connect(p);env(g,t,.02,.55,1.1);
@@ -673,17 +685,17 @@ function makeLepPrim(){
 }
 function setOpacity(e,o){if(e.mats){for(const m of e.mats)m.opacity=o;return}e.m.body.opacity=o;e.m.eye.opacity=o;e.m.glow.opacity=o;e.m.shadow.opacity=o}
 /* ---------- burglars (rigged, animated GLB models) ---------- */
-const T=[],CLOWNS=[],loader=new GLTFLoader(); // T: burglars; CLOWNS: the clown troupe (walk, hit and fall clips only)
+const T=[],CLOWNS=[],ZOMBIES=[],loader=new GLTFLoader(); // T: burglars; CLOWNS and ZOMBIES: the other troupes (walk, hit and fall clips only)
 loader.setMeshoptDecoder(MeshoptDecoder);
 function loadBurglars(onp){
-  const files=['burglar1.glb','burglar2.glb','burglar3.glb','gnome.glb','clown1.glb','clown2.glb','clown3.glb','clown4.glb'],prog=files.map(()=>0);
+  const files=['burglar1.glb','burglar2.glb','burglar3.glb','gnome.glb','clown1.glb','clown2.glb','clown3.glb','clown4.glb','zombie1.glb','zombie2.glb','zombie3.glb'],prog=files.map(()=>0);
   return Promise.allSettled(files.map((f,i)=>new Promise((res,rej)=>loader.load(f,g=>{
     const root=g.scene;root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root);
-    const t={scene:root,clips:g.animations,h:box.max.y-box.min.y,minY:box.min.y,name:f};if(f==='gnome.glb')GNOME=t;else if(f.startsWith('clown'))CLOWNS.push(t);else T.push(t);prog[i]=1;onp(prog.reduce((a,b)=>a+b)/files.length);res();
+    const t={scene:root,clips:g.animations,h:box.max.y-box.min.y,minY:box.min.y,name:f};if(f==='gnome.glb')GNOME=t;else if(f.startsWith('clown'))CLOWNS.push(t);else if(f.startsWith('zombie'))ZOMBIES.push(t);else T.push(t);prog[i]=1;onp(prog.reduce((a,b)=>a+b)/files.length);res();
   },x=>{if(x.total){prog[i]=x.loaded/x.total;onp(prog.reduce((a,b)=>a+b)/files.length)}},rej))));
 }
 function makeBurglar(){
-  const pool=MODE==='clown'&&CLOWNS.length?CLOWNS:T,t=pick(pool),m=SkeletonUtils.clone(t.scene),H=MODE==='clown'?rand(1.5,1.65):rand(1.74,1.9),k=H/t.h; // clowns shorter: full height filled the S25 screen at 2 m
+  const pool=MODE==='clown'&&CLOWNS.length?CLOWNS:MODE==='zombie'&&ZOMBIES.length?ZOMBIES:T,t=pick(pool),m=SkeletonUtils.clone(t.scene),H=MODE==='clown'?rand(1.5,1.65):MODE==='zombie'?rand(1.68,1.82):rand(1.74,1.9),k=H/t.h; // clowns shorter: full height filled the S25 screen at 2 m
   m.scale.setScalar(k);m.position.y=-t.minY*k;m.rotation.y=-Math.PI/2;
   const g=new THREE.Group();g.add(m);
   const sh=new THREE.Mesh(G.shadow,new THREE.MeshBasicMaterial({map:G.shadowTex,transparent:true,depthWrite:false}));sh.scale.setScalar(.9);sh.position.y=.005;g.add(sh);
@@ -691,7 +703,8 @@ function makeBurglar(){
   m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material=o.material.clone();o.material.transparent=true;mats.push(o.material)}});
   const mixer=new THREE.AnimationMixer(m),A={};
   for(const c of t.clips){const n=c.name.toLowerCase(),key=n.includes('walk')?'walk':n.includes('run')?'run':n.includes('look')?'look':n.includes('hit')?'hit':n.includes('fall')?'fall':null;if(key&&!A[key])A[key]=mixer.clipAction(c)}
-  if(!A.look){if(A.walk){const c=A.walk.getClip().clone();c.name='look';A.look=mixer.clipAction(c);A.look.timeScale=.3}else if(t.clips[0])A.look=mixer.clipAction(t.clips[0])} // no look clip (clowns): a slow walk in place
+  if(!A.look){if(A.walk){const c=A.walk.getClip().clone();c.name='look';A.look=mixer.clipAction(c);A.look.timeScale=.3}else if(t.clips[0])A.look=mixer.clipAction(t.clips[0])} // no look clip (clowns, zombies): a slow walk in place
+  if(MODE==='zombie'&&A.walk)A.walk.timeScale=.6; // a shamble, matched to the slower zombie speed
   for(const key of ['hit','fall'])if(A[key]){A[key].setLoop(THREE.LoopOnce,1);A[key].clampWhenFinished=true}
   return{g,model:m,mixer,A,mats,cur:null,H,hit:burglarHits(m,H),twT:0,stepT:0,hitT:0};
 }
@@ -726,7 +739,7 @@ function updBurglar(e,dt,d){
     }
   }else if(e.state==='notice'){
     if(e.t>e.noticeT*.6)turnTo(e,dt,4);
-    if(e.t>e.noticeT){e.state='stalk';e.t=0;e.run=d>4&&Math.random()<Math.min(.15+wave*.1,.6);playAnim(e,e.run?'run':'walk');if(MODE==='clown')sfxHonk(g.position);else sfxSting(g.position);vib([40,30,80]);say(pick(MODE==='clown'?['Honk honk.','He thinks this is funny.','Here comes the circus.']:['He sees you!','Shoot!','Here he comes!']),1.5)}
+    if(e.t>e.noticeT){e.state='stalk';e.t=0;e.run=MODE!=='zombie'&&d>4&&Math.random()<Math.min(.15+wave*.1,.6);playAnim(e,e.run?'run':'walk');FL().sting(g.position);vib([40,30,80]);say(pick(FL().notice),1.5)}
   }else if(e.state==='stalk'){
     // walk around walls and furniture: follow the path, cutting corners only where he can see through
     let tgt=head.pos;
@@ -737,7 +750,7 @@ function updBurglar(e,dt,d){
     turnTo(e,dt,6,tgt);
     if(e.hitT>0){e.hitT-=dt;if(e.hitT<=0)playAnim(e,e.run?'run':'walk',.2)}
     else{
-      const sp=e.run?2.1:.85+wave*.05,dx=tgt.x-g.position.x,dz=tgt.z-g.position.z,l=Math.hypot(dx,dz)||1;
+      const sp=e.run?2.1:MODE==='zombie'?.5+wave*.03:.85+wave*.05,dx=tgt.x-g.position.x,dz=tgt.z-g.position.z,l=Math.hypot(dx,dz)||1;
       g.position.x+=dx/l*sp*dt;g.position.z+=dz/l*sp*dt;
       e.stepT-=dt;if(e.stepT<=0){e.stepT=e.run?.33:.56;sfxStep(g.position,e.run)}
     }
@@ -832,7 +845,7 @@ function startSim(){
   addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')trigger=false});
   const _d={bodyHidden,freeC,nearWall,findPath,pathLen,findCorners,mappedArea,tallCount,losTall,get ROOM(){return ROOM},get levels(){return levels},get floorY(){return floorY},set floorY(v){floorY=v},get eyeH(){return eyeH},set eyeH(v){eyeH=v},checkLevel,wallCount,findPath,los,spots,pickBurglarSpot,openShop,get save(){return save},switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp},
     simFrame,simW2L,align,foe,me,doSync,toW,fromW,VSC,get synced(){return synced},get peer(){return peerId},get isHost(){return isHost},get count(){return vsCount},startCount,rotY,yawOf,
-    GUNS,ART,doReload,parts,gameOver,stats,opt,damage,track,addXp,missions,banner,combo,coach,LEP,makeLep,spawnLep,lepHit,lepEnd,get MODE(){return MODE},set MODE(v){MODE=v},CLOWNS,sfxHonk,get lepLeft(){return lepLeft},set lepLeft(v){lepLeft=v},get lepHits(){return lepHits},get lepEsc(){return lepEsc},V,loadVision,get visionState(){return visionState},visionStep,poseShape,matchFoe,correctFoe,foeStandIn,toScreen,get vision(){return vision},get coachStep(){return coachStep},get room(){return room},get lostT(){return lostT},get vsStarted(){return vsStarted},get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
+    GUNS,ART,doReload,parts,gameOver,stats,opt,damage,track,addXp,missions,banner,combo,coach,LEP,makeLep,spawnLep,lepHit,lepEnd,get MODE(){return MODE},set MODE(v){MODE=v},CLOWNS,ZOMBIES,sfxHonk,sfxGroan,get lepLeft(){return lepLeft},set lepLeft(v){lepLeft=v},get lepHits(){return lepHits},get lepEsc(){return lepEsc},V,loadVision,get visionState(){return visionState},visionStep,poseShape,matchFoe,correctFoe,foeStandIn,toScreen,get vision(){return vision},get coachStep(){return coachStep},get room(){return room},get lostT(){return lostT},get vsStarted(){return vsStarted},get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
   // a function, not a plain object: MediaPipe's wasm glue calls a global dbg(...) for its debug prints, and a bare object there throws
   window.dbg=Object.defineProperties(function dbg(){},Object.getOwnPropertyDescriptors(_d));
   setInterval(()=>{if(performance.now()-lastLoop>150)loop(performance.now(),null)},50); // keep a background tab ticking, for two-tab versus tests
@@ -1093,7 +1106,7 @@ function beginHunt(){
   coachStep=-1;if(!save.coach&&MODE!=='lep')setTimeout(()=>{if(phase==='hunt'&&!VS)coach(0,7)},1500);
   if(MODE==='lep')lepStart();
 }
-function nextWave(){if(MODE==='lep')return;wave++;toSpawn=Math.min(1+wave,8);maxAlive=Math.min(1+Math.floor(wave/2),3);spawnT=2.5;gapT=0;$('wave').textContent='Wave '+wave;say(wave===1?(MODE==='clown'?'Someone is giggling in the dark. Find him.':'Something is in here with you. Find it.'):`Wave ${wave}. More of them.`,4);track('wave',wave)}
+function nextWave(){if(MODE==='lep')return;wave++;toSpawn=Math.min(1+wave,8);maxAlive=Math.min(1+Math.floor(wave/2),3);spawnT=2.5;gapT=0;$('wave').textContent='Wave '+wave;say(wave===1?FL().wave1:`Wave ${wave}. More of them.`,4);track('wave',wave)}
 function drawHud(){
   const hpEl=$('hp'),N=VS?VSC.hp:3;if(hpEl.children.length!==N)hpEl.innerHTML='<i></i>'.repeat(N);
   [...hpEl.children].forEach((h,i)=>h.classList.toggle('off',i>=hp));hpEl.classList.toggle('hide',MODE==='lep'&&!VS);
@@ -1128,7 +1141,7 @@ function spawnEnemy(){
   if(!s){spawnFail++;return false}spawnFail=0;
   if(kind==='shade'&&isRaised(s)&&Math.random()<.7)kind='crawler';
   const e=kind==='burglar'?makeBurglar():kind==='shade'?makeShade():makeCrawler();
-  Object.assign(e,{kind,spot:s,state:'lurk',t:0,lurk:0,lurkMax:Math.max(8,24-wave*2.5)+rand(0,6),hp:kind==='crawler'?1:2,pause:0});
+  Object.assign(e,{kind,spot:s,state:'lurk',t:0,lurk:0,lurkMax:Math.max(8,24-wave*2.5)+rand(0,6),hp:kind==='crawler'?1:MODE==='zombie'?3:2,pause:0});
   s.busy=true;e.g.position.set(s.pos.x,kind==='crawler'?s.pos.y:floorY,s.pos.z);e.g.rotation.y=rand(0,6.28);e.g.visible=false;scene.add(e.g);
   e.snd=breath(e.g.position,kind);enemies.push(e);
   say(pick(kind==='burglar'?['Someone is in your place.','You hear breathing.','A floorboard creaked.','Listen…','Check every room.']:['You hear breathing.','Something moved.','Listen…','It’s close. Look around.','Check the corners.']));
@@ -1189,7 +1202,7 @@ function gameOver(){
   $('again').classList.remove('hide');$('rescan').classList.remove('hide');$('rematch').classList.add('hide');
   const best=stats.hunts>0&&(wave>stats.bestWave||score>stats.bestScore);stats.hunts++;stats.bestWave=Math.max(stats.bestWave,wave);stats.bestScore=Math.max(stats.bestScore,score);
   track('hunts',1);addXp(Math.min(wave,10)*10);persist();combo.n=0;showCombo();coachOff();
-  $('overH').textContent=best?'New record!':stats.hunts===1?'Not bad for a first night':pick(MODE==='clown'?['The joke\'s on you','Send in the clowns','Honk.']:['They got you','Close one','Back to the door']);
+  $('overH').textContent=best?'New record!':stats.hunts===1?'Not bad for a first night':pick(FL().over);
   $('stats').innerHTML=`<p class="sub">${best?`Your best hunt yet: wave ${wave}, ${score} points.`:pick(['Shake it off. They are still in there.','Closer every time.','Reload, breathe, go again.'])}</p>`+summaryHtml([[score,'SCORE'],[wave,'WAVE'],[runKills,'DROPPED'],['×'+Math.max(1,runBestCombo),'BEST COMBO']]);
   show('over');$('hud').classList.add('hide');gunEl.classList.add('hide');animateSummary();
   if(drone)drone.gain.setTargetAtTime(0,ac.currentTime,1);
@@ -1212,7 +1225,7 @@ function scare(){
   if(r<.35){
     const vis=findCorners(2.5,6,6).filter(c=>angleTo(c.peek)<.45);
     if(T.length&&!ghost.A){scene.remove(ghost.g);ghost=makeBurglar();ghost.g.visible=false;scene.add(ghost.g);playAnim(ghost,'walk',0)}
-    if(vis.length&&ghost){const c=vis[0];ghost.g.position.set(c.peek.x,floorY,c.peek.z);ghost.g.visible=true;ghostT=ghost.A?.5:.35;if(MODE==='clown')sfxHonk(c.peek,1);else sfxCreak(c.peek);return}
+    if(vis.length&&ghost){const c=vis[0];ghost.g.position.set(c.peek.x,floorY,c.peek.z);ghost.g.visible=true;ghostT=ghost.A?.5:.35;FL().creak(c.peek);return}
   }
   (r<.7?sfxCreak:sfxKnock)(s.pos);
 }
@@ -1333,7 +1346,7 @@ function fire(){
   if(mag===0)$('rel').classList.add('need');
 }
 function damage(e,hs){
-  const G=GUNS[gunId];e.hp-=hs?G.hdmg:G.dmg;sfxHit();const hm=$('hitm');hm.textContent=hs?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);
+  const G=GUNS[gunId];e.hp-=hs?(MODE==='zombie'?99:G.hdmg):G.dmg;sfxHit(); // a headshot always drops a zombieconst hm=$('hitm');hm.textContent=hs?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);
   const c=hbPos(e,e.hit[0]);puff(c);
   if(e.hp<=0){e.state='dying';e.t=0;e.snd.growl(false);sfxDie(e.g.position);
     // kills within 5 s of each other chain into a combo that multiplies the score (up to ×5)
@@ -1830,6 +1843,7 @@ else navigator.xr.isSessionSupported('immersive-ar').then(ok=>{
 play.addEventListener('click',()=>{MODE='burglar';startAR()});
 $('lepBtn').addEventListener('click',()=>{MODE='lep';if(SIM)startSim();else if(arOk)startAR();else toast('AR is not available on this device.')});
 $('clownBtn').addEventListener('click',()=>{MODE='clown';if(SIM)startSim();else if(arOk)startAR();else toast('AR is not available on this device.')});
+$('zombieBtn').addEventListener('click',()=>{MODE='zombie';if(SIM)startSim();else if(arOk)startAR();else toast('AR is not available on this device.')});
 </script>
 </body>
 </html>
