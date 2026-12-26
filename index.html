@@ -117,6 +117,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .panel button.sec{background:rgba(255,255,255,.12)}
 .hide{display:none!important}
 /* gun shop */
+#shopBtn small{font:700 12px/1 system-ui;letter-spacing:.1em;color:#ffcf4d}
 #shopBtn,#setBtn{width:100%;min-height:50px;margin-top:10px;border:1px solid rgba(255,255,255,.25);border-radius:14px;background:rgba(0,0,0,.45);color:#fff;font:800 20px/1 "Big Shoulders Display",sans-serif;letter-spacing:.05em;display:flex;align-items:center;justify-content:center;gap:10px}
 /* settings */
 #set{position:fixed;inset:0;z-index:50;background:#0b0c0e;overflow:auto;-webkit-overflow-scrolling:touch;font-family:Barlow,system-ui,sans-serif;color:var(--ink)}
@@ -130,14 +131,12 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .opt input[type=range]{width:42%;flex:none;accent-color:var(--red)}
 #nameIn{width:42%;flex:none;min-width:0;border:1px solid rgba(255,255,255,.3);border-radius:10px;background:#16171a;color:#ffcf4d;font:800 20px/1 "Big Shoulders Display",sans-serif;letter-spacing:.08em;text-align:center;text-transform:uppercase;padding:10px 6px;outline:none}
 #nameIn:focus{border-color:var(--red)}
-.cash{color:#ffcf4d;font:800 1em/1 "Big Shoulders Display",sans-serif;letter-spacing:.03em}
 #shop{position:fixed;inset:0;z-index:50;background:#0b0c0e;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;font-family:Barlow,system-ui,sans-serif;color:var(--ink)}
 #shop .in{max-width:520px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 24px)}
 #shop header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 #shop h2{margin:0;font:900 44px/1 "Big Shoulders Display",sans-serif}
 #shop header button,#vs header button,#set header button{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:99px;padding:8px 16px;font:600 15px/1 Barlow}
-#shop .bal{margin:0 0 16px;color:var(--mute);font-size:15px}
-#shop .bal .cash{font-size:22px}
+#shop .bal{margin:0 0 16px;color:var(--mute);font-size:15px;line-height:1.4}
 .card{display:flex;gap:14px;align-items:stretch;background:#16171a;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px;margin-bottom:12px}
 .card .pic{width:96px;flex:none;border-radius:10px;background:#e9e6e1;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .card .pic img{width:150%;margin-top:-25%}
@@ -148,7 +147,6 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 .card .stats{font-size:13px;color:var(--mute);margin:0 0 10px;line-height:1.35}
 .card .act{margin-top:auto;display:flex;gap:8px}
 .card .act button{flex:1;min-height:42px;border:0;border-radius:10px;font:800 17px/1 "Big Shoulders Display",sans-serif;letter-spacing:.04em;color:#fff;background:var(--red)}
-.card .act button.cashbuy{background:#2a2b30;color:#ffcf4d}
 .card .act button:disabled{opacity:.4}
 .card .owned{font:800 17px/42px "Big Shoulders Display";letter-spacing:.06em;color:#7fd17f}
 .note{font-size:12px;color:#77726a;margin:14px 2px 0}
@@ -190,7 +188,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button id="vsBtn" type="button">VERSUS<small>1 V 1 WITH A FRIEND, SAME HOUSE</small></button>
   <button id="lepBtn" type="button">LEPRECHAUNS<small>GNOMES POP UP · THE FASTER YOU SHOOT, THE MORE POINTS</small></button>
   <div id="row">
-    <button id="shopBtn" type="button">GUN SHOP <span class="cash" id="homeCash">$0</span></button>
+    <button id="shopBtn" type="button">ARMORY <small id="homeGun"></small></button>
     <button id="setBtn" type="button">SETTINGS</button>
   </div>
   <div id="missions"><h3>TODAY'S MISSIONS</h3><div id="msList"></div></div>
@@ -200,7 +198,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
     <ul>
       <li>Android phone with Chrome and Google Play Services for AR. Headphones, lights dimmed, sound on.</li>
       <li>Scan first: walk slowly through every room and sweep the camera over floors, walls and doorways. The more corners it finds, the better they hide.</li>
-      <li>Tap FIRE, or hold it on a full-auto gun. Swipe down anywhere to reload. Headshots count double.</li>
+      <li>Tap FIRE, or hold it on a full-auto gun. Swipe down anywhere to reload; ammunition never runs out. Headshots count double.</li>
       <li>Leprechauns: garden-gnome leprechauns pop up around you and bounce for a few seconds. 100 points the instant one appears, fewer the longer it bounces, a bonus for a hat shot and for being quick. 75 seconds, highest score wins.</li>
       <li>Versus: one phone creates a game, the other joins with the code or the invite link. Stand together, hold the phones together, both tap SYNC, split up. Three minutes, most points wins.</li>
       <li>Clear the floor first and keep your eyes up when you walk.</li>
@@ -221,10 +219,9 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 </div></div>
 
 <div id="shop" class="ui" hidden><div class="in">
-  <header><h2>GUN SHOP</h2><button id="shopClose" type="button">Done</button></header>
-  <p class="bal">Your cash <span class="cash" id="shopCash">$0</span> · earn $10 a kill, $15 a headshot</p>
+  <header><h2>ARMORY</h2><button id="shopClose" type="button">Done</button></header>
+  <p class="bal">Every gun is yours. Pick the one you carry in. The gun button swaps during a hunt, and ammunition never runs out.</p>
   <div id="cards"></div>
-  <p class="note">Test version: tapping a price unlocks the gun for free. Real payments arrive with the Play Store app. <button id="shopReset" type="button">Reset shop</button></p>
 </div></div>
 <div id="vs" hidden><div class="in">
   <header><h2>VERSUS</h2><button id="vsClose" type="button">Back</button></header>
@@ -267,7 +264,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
     <button id="fire" class="rb ui" type="button">FIRE</button>
     <button id="rel" class="rb ui" type="button">RELOAD</button>
     <button id="wpn" class="rb ui hide" type="button" aria-label="Switch gun"><span id="wpnName">SMG</span></button>
-    <div id="ammo"><span id="mag">17</span><small id="res">51</small></div>
+    <div id="ammo"><span id="mag">17</span><small id="res">∞</small></div>
   </div>
   <div id="scan" class="panel ui hide">
     <h2>Show me your place</h2>
@@ -288,7 +285,7 @@ canvas.gl{position:fixed;inset:0;width:100%;height:100%;display:block}
     <button id="again" type="button">Play again</button>
     <button id="rematch" class="hide" type="button">Rematch</button>
     <button id="rescan" class="sec" type="button">Scan again</button>
-    <button id="overShop" class="sec" type="button">Gun shop</button>
+    <button id="overShop" class="sec" type="button">Armory</button>
   </div>
 </div>
 
@@ -331,11 +328,11 @@ const GUNS={
     poly:[[300,432],[334,429],[344,470],[310,475]],axis:[.367,.93],travel:40,lock:false,
     eject:[340,455],muzzle:[187,246],grip:[192,540],magImg:'mag_rifle.png',magH:150,magPoly:[[166,548],[206,534],[226,600],[218,664],[170,664],[156,600]],magPivot:[200,540]}
 };
-let runCash=0,gunId='pistol',ammo={},trigger=false,autoT=0;
-function resetAmmo(){for(const k in GUNS)ammo[k]={mag:GUNS[k].mag,res:GUNS[k].res};mag=ammo[gunId].mag;res=ammo[gunId].res}
+let gunId='pistol',ammo={},trigger=false,autoT=0;
+function resetAmmo(){for(const k in GUNS)ammo[k]={mag:GUNS[k].mag,res:Infinity};mag=ammo[gunId].mag;res=ammo[gunId].res}
 function switchGun(){
   if(phase!=='hunt'||reloading)return;
-  const own=Object.keys(GUNS).filter(owns);if(own.length<2)return;ammo[gunId]={mag,res};gunId=own[(own.indexOf(gunId)+1)%own.length];mag=ammo[gunId].mag;res=ammo[gunId].res;
+  const own=Object.keys(GUNS).filter(owns);if(own.length<2)return;ammo[gunId]={mag,res};gunId=own[(own.indexOf(gunId)+1)%own.length];mag=ammo[gunId].mag;res=ammo[gunId].res;save.gun=gunId;persist();updHomeGun();
   setGunArt();trigger=false;reloadK=1;slideK=GUNS[gunId].lock&&mag===0?1:0;if(ac){metal(ac.currentTime,1400,.5,.04);metal(ac.currentTime+.12,2600,.4,.03)}
   say(gunId==='smg'?'SMG. Hold FIRE for full auto.':gunId==='rifle'?'Vostok 47. Hits hard, kicks hard.':'Pistol.',1.4);drawHud();
 }
@@ -366,7 +363,8 @@ function layoutMags(){
 }
 /* ---------- save data + gun shop ---------- */
 const SAVE_KEY='crib.save.v1';
-let save=(()=>{try{const v=JSON.parse(localStorage.getItem(SAVE_KEY));if(v&&Array.isArray(v.owned))return v}catch(e){}return{owned:['pistol'],cash:0}})();
+let save=(()=>{try{const v=JSON.parse(localStorage.getItem(SAVE_KEY));if(v&&typeof v==='object')return v}catch(e){}return{}})();
+if(GUNS[save.gun])gunId=save.gun;
 function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
 save.opt=Object.assign({vol:90,vib:true,lefty:false,tapFire:false,scares:true},save.opt||{});
 save.stats=Object.assign({bestWave:0,bestScore:0,kills:0,wins:0,losses:0,hunts:0,xp:0,headshots:0,bestCombo:0,lepBest:0,gnomes:0},save.stats||{});
@@ -376,7 +374,7 @@ function applyOpt(){ov.classList.toggle('lefty',!!opt.lefty);if(master)master.ga
 function cleanName(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9 ]/g,'').replace(/\s+/g,' ').trim().slice(0,10)}
 function openSet(){
   $('nameIn').value=save.name||'';$('volIn').value=opt.vol;$('vibIn').checked=!!opt.vib;$('leftyIn').checked=!!opt.lefty;$('tapIn').checked=!!opt.tapFire;$('scareIn').checked=!!opt.scares;
-  $('setStats').textContent=`${stats.hunts} hunt${stats.hunts===1?'':'s'}, best wave ${stats.bestWave}, ${stats.kills} burglars dropped, versus ${stats.wins}–${stats.losses}, ${fmt(save.cash)} in the bank.`;
+  $('setStats').textContent=`${stats.hunts} hunt${stats.hunts===1?'':'s'}, best wave ${stats.bestWave}, ${stats.kills} burglars dropped, versus ${stats.wins}–${stats.losses}.`;
   $('set').hidden=false;$('set').scrollTop=0;
 }
 function updBest(){
@@ -385,8 +383,8 @@ function updBest(){
   renderRank();renderMissions();
 }
 /* ---------- progression: XP, ranks, daily missions, streaks, combos ---------- */
-// XP comes from everything you do; levels hand out cash and a rank name. Missions are three a day, the same three for
-// everyone that day (seeded by the date), and pay cash + XP the moment they complete. A day streak pays a bonus on the first hunt of the day.
+// XP comes from everything you do; levels hand out a rank name. Missions are three a day, the same three for
+// everyone that day (seeded by the date), and pay XP the moment they complete. A day streak pays XP on the first hunt of the day.
 save.daily=Object.assign({day:0,prog:{},done:[]},save.daily||{});
 save.streak=Object.assign({last:0,n:0},save.streak||{});
 const RANKS=[[1,'ROOKIE'],[3,'NIGHT OWL'],[5,'WATCHDOG'],[8,'DOOR KICKER'],[11,'HOME GUARD'],[15,'ENFORCER'],[20,'LEGEND']];
@@ -399,17 +397,17 @@ let runXp=0,runKills=0,runHeads=0,runBestCombo=0,runMissions=[],runLevelUp=false
 const combo={n:0,t:0};
 function addXp(n){
   const before=levelOf(stats.xp).L;stats.xp+=n;runXp+=n;const after=levelOf(stats.xp).L;
-  if(after>before){const bonus=100*after;runLevelUp=true;addCash(bonus);banner(`LEVEL ${after}`,`${rankName(after)} · +${fmt(bonus)}`,3.2);sfxFanfare();vib([30,40,30,40,90])}
+  if(after>before){runLevelUp=true;banner(`LEVEL ${after}`,rankName(after),3.2);sfxFanfare();vib([30,40,30,40,90])}
   persist();
 }
 const MPOOL=[
-  {k:'kills',n:[8,12,20],t:n=>`Drop ${n} burglars`,r:[150,250,400]},
-  {k:'heads',n:[3,6,10],t:n=>`Land ${n} headshots`,r:[150,300,500]},
-  {k:'wave',n:[3,4,6],t:n=>`Reach wave ${n} in one hunt`,r:[200,350,600],max:true},
-  {k:'combo',n:[2,3,4],t:n=>`Chain a ×${n} combo`,r:[150,300,500],max:true},
-  {k:'hunts',n:[2,3,4],t:n=>`Play ${n} hunts`,r:[150,200,300]},
-  {k:'vsHits',n:[5,10,15],t:n=>`Hit a friend ${n} times in Versus`,r:[200,350,500]},
-  {k:'vsWin',n:[1],t:()=>'Win a Versus match',r:[500]}];
+  {k:'kills',n:[8,12,20],t:n=>`Drop ${n} burglars`,r:[60,100,160]},
+  {k:'heads',n:[3,6,10],t:n=>`Land ${n} headshots`,r:[60,120,200]},
+  {k:'wave',n:[3,4,6],t:n=>`Reach wave ${n} in one hunt`,r:[80,140,240],max:true},
+  {k:'combo',n:[2,3,4],t:n=>`Chain a ×${n} combo`,r:[60,120,200],max:true},
+  {k:'hunts',n:[2,3,4],t:n=>`Play ${n} hunts`,r:[60,80,120]},
+  {k:'vsHits',n:[5,10,15],t:n=>`Hit a friend ${n} times in Versus`,r:[80,140,200]},
+  {k:'vsWin',n:[1],t:()=>'Win a Versus match',r:[200]}];
 function missions(){
   const day=dayKey();if(save.daily.day!==day)save.daily={day,prog:{},done:[]};
   let s=(day*2654435761)>>>0;const rnd=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;
@@ -418,13 +416,13 @@ function missions(){
 }
 function track(k,v){
   const ms=missions(),p=save.daily.prog,mx=MPOOL.find(m=>m.k===k)?.max;p[k]=mx?Math.max(p[k]||0,v):(p[k]||0)+v;
-  for(const m of ms)if(m.k===k&&!save.daily.done.includes(m.id)&&p[k]>=m.n){save.daily.done.push(m.id);runMissions.push(m);addCash(m.reward);banner('MISSION DONE',`${m.text} · +${fmt(m.reward)} +50 XP`,3);sfxChime();addXp(50)}
+  for(const m of ms)if(m.k===k&&!save.daily.done.includes(m.id)&&p[k]>=m.n){save.daily.done.push(m.id);runMissions.push(m);banner('MISSION DONE',`${m.text} · +${m.reward} XP`,3);sfxChime();addXp(m.reward)}
   persist();
 }
 function dayStreak(){ // first hunt of the day: extend or restart the streak, pay the bonus
   const today=dayKey(),y=new Date();y.setDate(y.getDate()-1);const S=save.streak;if(S.last===today)return;
-  S.n=S.last===dayKey(y)?S.n+1:1;S.last=today;persist();const bonus=25*Math.min(S.n,7);addCash(bonus);
-  if(S.n>1)setTimeout(()=>banner(`DAY ${S.n} STREAK`,`+${fmt(bonus)} · come back tomorrow for more`,3),1200);
+  S.n=S.last===dayKey(y)?S.n+1:1;S.last=today;persist();const bonus=20*Math.min(S.n,7);addXp(bonus);
+  if(S.n>1)setTimeout(()=>banner(`DAY ${S.n} STREAK`,`+${bonus} XP · come back tomorrow for more`,3),1200);
 }
 function renderRank(){
   const {L,into,need}=levelOf(stats.xp),nx=nextRank(L);
@@ -435,7 +433,7 @@ function renderRank(){
 }
 function renderMissions(){
   const p=save.daily.prog;$('msList').innerHTML=missions().map(m=>{const v=Math.min(p[m.k]||0,m.n),done=save.daily.done.includes(m.id);
-    return `<div class="ms${done?' done':''}"><span>${m.text}</span><span class="mr">${done?'DONE ✓':fmt(m.reward)}</span><div class="bar"><i class="${done?'ok':''}" style="width:${done?100:100*v/m.n}%"></i></div></div>`}).join('');
+    return `<div class="ms${done?' done':''}"><span>${m.text}</span><span class="mr">${done?'DONE ✓':m.reward+' XP'}</span><div class="bar"><i class="${done?'ok':''}" style="width:${done?100:100*v/m.n}%"></i></div></div>`}).join('');
 }
 /* celebration: a big centred banner, a combo counter, floating score pops */
 let bannerT=0;
@@ -443,13 +441,12 @@ function banner(h,s,secs=2.5){$('banH').textContent=h;$('banS').textContent=s;$(
 function showCombo(){const c=$('combo');if(combo.n<2){c.style.opacity=0;return}c.textContent=`×${combo.n} COMBO`;c.style.opacity=1;c.classList.add('pop');setTimeout(()=>c.classList.remove('pop'),130)}
 function pop(txt,color){const W=ov.clientWidth||innerWidth,H=ov.clientHeight||innerHeight;parts.push({k:'text',txt,color,x:W/2+W*.3+rand(-W*.03,W*.03),y:H/2-W*.04,t:0,life:.9,vy:-W*.14,size:W*.06})}
 function resetRun(){runXp=0;runKills=0;runHeads=0;runBestCombo=0;runMissions=[];runLevelUp=false;combo.n=0;combo.t=0;showCombo()}
-// the run summary shared by solo and versus: numbers, cash, XP bar filling up, missions done
+// the run summary shared by solo and versus: numbers, XP bar filling up, missions done
 function summaryHtml(cells,xpFrom){
   const {L,into,need}=levelOf(stats.xp),from=runLevelUp?0:Math.max(0,into-runXp);
   return `<div class="grid">${cells.map(([v,l])=>`<div><b>${v}</b>${l}</div>`).join('')}</div>
-  <p class="sub"><span class="cash">+${fmt(runCash)}</span> cash earned · ${fmt(save.cash)} in the bank</p>
   <div class="xp"><div class="xl"><span>LEVEL ${L} · ${rankName(L)}${runLevelUp?' · <b>LEVEL UP!</b>':''}</span><b>+${runXp} XP</b></div><div class="bar"><i id="ovBar" style="width:${(100*from/need).toFixed(1)}%"></i></div></div>
-  ${runMissions.map(m=>`<p class="mdone">✓ Mission done: ${m.text} (+${fmt(m.reward)})</p>`).join('')}`;
+  ${runMissions.map(m=>`<p class="mdone">✓ Mission done: ${m.text} (+${m.reward} XP)</p>`).join('')}`;
 }
 /* first-hunt coach: three prompts, each tied to the moment it matters, shown once */
 let coachStep=-1,coachT=0;
@@ -464,36 +461,35 @@ function coach(i,secs=6){
 function coachOff(){clearTimeout(coachT);$('coach').style.opacity=0;if(coachStep>=0&&!save.coach){save.coach=true;persist()}}
 const badge=L=>`LVL ${L} ${rankName(L)}`;
 function animateSummary(){const {into,need}=levelOf(stats.xp);const b=$('ovBar');if(b)requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width=(100*into/need).toFixed(1)+'%'))}
+/* the armory: paid app, every gun is owned. The screen picks the gun you carry into the next hunt (save.gun). */
 const SHOP=[
-  {id:'pistol',name:'9MM PISTOL',tag:'STARTER',stats:'17-round mag · semi-auto · headshots drop them in one',img:'gun.png'},
-  {id:'smg',name:'MICRO SMG',tag:'FULL AUTO',stats:'32-round mag · ~630 rounds a minute · hold FIRE to spray',img:'smg.png',cash:1500,price:'$1.99'},
-  {id:'shotgun',name:'PUMP SHOTGUN',tag:'COMING SOON',stats:'Close range, wide spread, one pump per shot',soon:true,cash:4000,price:'$2.99'},
-  {id:'rifle',name:'VOSTOK 47',tag:'ASSAULT RIFLE',stats:'30-round mag · 7.62 hits hard: one body shot drops a burglar · full auto, heavy kick',img:'rifle.png',cash:8000,price:'$3.99'},
+  {id:'pistol',name:'9MM PISTOL',tag:'SIDEARM',stats:'17-round mag · semi-auto · headshots drop them in one',img:'gun.png'},
+  {id:'smg',name:'MICRO SMG',tag:'FULL AUTO',stats:'32-round mag · ~630 rounds a minute · hold FIRE to spray',img:'smg.png'},
+  {id:'rifle',name:'VOSTOK 47',tag:'ASSAULT RIFLE',stats:'30-round mag · 7.62 hits hard: one body shot drops a burglar · full auto, heavy kick',img:'rifle.png'},
+  {id:'shotgun',name:'PUMP SHOTGUN',tag:'COMING SOON',stats:'Close range, wide spread, one pump per shot',soon:true},
 ];
-const fmt=n=>'$'+n.toLocaleString('en-US');
-function owns(id){return save.owned.includes(id)}
+function owns(id){return !!GUNS[id]}
 function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.opacity=0,2600)}
-function addCash(n){save.cash+=n;persist();updCash()}
-function updCash(){for(const id of ['homeCash','shopCash'])$(id).textContent=fmt(save.cash)}
-function unlock(id,how){
-  const g=SHOP.find(x=>x.id===id);if(!g||owns(id)||g.soon)return;
-  if(how==='cash'){if(save.cash<g.cash){toast(`You need ${fmt(g.cash-save.cash)} more. Keep hunting.`);return}save.cash-=g.cash}
-  save.owned.push(id);persist();updCash();renderShop();refreshWpn();
+function updHomeGun(){$('homeGun').textContent=GUNS[gunId].name}
+function equip(id){
+  const g=SHOP.find(x=>x.id===id);if(!g||!owns(id)||id===gunId)return;
+  if(phase==='hunt'){switchGun();return}
+  gunId=id;save.gun=id;persist();renderShop();refreshWpn();
   if(ac){const t=ac.currentTime;metal(t,1400,.5,.04);metal(t+.12,2600,.4,.03);metal(t+.3,900,.7,.05)}
-  toast(how==='cash'?`${g.name} unlocked with cash.`:`${g.name} unlocked. Test mode: no charge.`);
+  toast(`${g.name}. You carry it into the next hunt.`);
 }
 function renderShop(){
   $('cards').innerHTML=SHOP.map(g=>`<div class="card"><div class="pic${g.soon?' soon':''}">${g.soon?'?':`<img src="${g.img}" alt="">`}</div><div class="info">
     <h3>${g.name}</h3><div class="tag">${g.tag}</div><p class="stats">${g.stats}</p>
-    <div class="act">${owns(g.id)?'<span class="owned">OWNED ✓</span>':`<button class="cashbuy" data-buy="${g.id}" data-how="cash"${g.soon?' disabled':''}>${fmt(g.cash)}</button><button data-buy="${g.id}" data-how="real"${g.soon?' disabled':''}>${g.price}</button>`}</div>
+    <div class="act">${g.soon?'<button disabled>COMING SOON</button>':g.id===gunId?'<span class="owned">CARRYING ✓</span>':`<button data-eq="${g.id}">CARRY THIS</button>`}</div>
   </div></div>`).join('');
 }
 let shopFrom=null;
-function openShop(){updCash();renderShop();const sh=$('shop');(ov.hidden?document.body:ov).appendChild(sh);sh.hidden=false;sh.scrollTop=0}
+function openShop(){renderShop();const sh=$('shop');(ov.hidden?document.body:ov).appendChild(sh);sh.hidden=false;sh.scrollTop=0}
 function closeShop(){$('shop').hidden=true}
 function refreshWpn(){
   if(!owns(gunId))gunId='pistol';
-  $('wpn').classList.toggle('hide',save.owned.length<2);
+  $('wpn').classList.remove('hide');updHomeGun();
   setGunArt();
   if(typeof drawHud==='function'&&ammo[gunId])drawHud();
 }
@@ -826,7 +822,7 @@ function startSim(){
   floorY=simFrame?-simFrame.ty:0;
   addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space'){e.preventDefault();if(e.repeat)return;if(GUNS[gunId].auto){trigger=true;autoT=0}else fire()}if(e.code==='KeyR')doReload();if(e.code==='KeyQ')switchGun()});
   addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')trigger=false});
-  const _d={bodyHidden,freeC,nearWall,findPath,pathLen,findCorners,mappedArea,tallCount,losTall,get ROOM(){return ROOM},get levels(){return levels},get floorY(){return floorY},set floorY(v){floorY=v},get eyeH(){return eyeH},set eyeH(v){eyeH=v},checkLevel,wallCount,findPath,los,spots,pickBurglarSpot,openShop,get save(){return save},addCash,switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp},
+  const _d={bodyHidden,freeC,nearWall,findPath,pathLen,findCorners,mappedArea,tallCount,losTall,get ROOM(){return ROOM},get levels(){return levels},get floorY(){return floorY},set floorY(v){floorY=v},get eyeH(){return eyeH},set eyeH(v){eyeH=v},checkLevel,wallCount,findPath,los,spots,pickBurglarSpot,openShop,get save(){return save},switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp},
     simFrame,simW2L,align,foe,me,doSync,toW,fromW,VSC,get synced(){return synced},get peer(){return peerId},get isHost(){return isHost},get count(){return vsCount},startCount,rotY,yawOf,
     GUNS,ART,doReload,parts,gameOver,stats,opt,damage,track,addXp,missions,banner,combo,coach,LEP,makeLep,spawnLep,lepHit,lepEnd,get MODE(){return MODE},set MODE(v){MODE=v},get lepLeft(){return lepLeft},set lepLeft(v){lepLeft=v},get lepHits(){return lepHits},get lepEsc(){return lepEsc},V,loadVision,get visionState(){return visionState},visionStep,poseShape,matchFoe,correctFoe,foeStandIn,toScreen,get vision(){return vision},get coachStep(){return coachStep},get room(){return room},get lostT(){return lostT},get vsStarted(){return vsStarted},get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
   // a function, not a plain object: MediaPipe's wasm glue calls a global dbg(...) for its debug prints, and a bare object there throws
@@ -1081,7 +1077,7 @@ function beginHunt(){
   if(eyeS.length>=6){const a=[...eyeS].sort((x,y)=>x-y);eyeH=clamp(a[a.length>>1],1,2)}
   if(!levels.length)levels.push({y:floorY,room:ROOM});offLvlT=0;spawnFail=0;
   for(const s of spots){s.m.visible=false;s.busy=false}scanRet.visible=false;
-  hp=3;score=0;wave=0;runCash=0;refreshWpn();resetAmmo();trigger=false;reloading=false;dread=0;scareT=rand(8,14);resetRun();
+  hp=3;score=0;wave=0;refreshWpn();resetAmmo();trigger=false;reloading=false;dread=0;scareT=rand(8,14);resetRun();
   drawHud();show(null);$('hud').classList.remove('hide');gunEl.classList.remove('hide');$('top').classList.remove('hide');
   if(drone)drone.gain.setTargetAtTime(MODE==='lep'?0:1,ac.currentTime,2);
   nextWave();dayStreak();
@@ -1094,7 +1090,7 @@ function drawHud(){
   [...hpEl.children].forEach((h,i)=>h.classList.toggle('off',i>=hp));hpEl.classList.toggle('hide',MODE==='lep'&&!VS);
   $('wave').classList.toggle('hide',VS&&!vsStarted);$('score').classList.toggle('hide',VS);$('vsTop').classList.toggle('hide',!VS);if(VS)$('wave').textContent=fmtT(vsLeft);
   if(VS){$('myK').textContent=me.kills;$('foeK').textContent=foe.kills;$('foeNm').textContent=foe.name}else $('score').textContent=score;
-  $('mag').textContent=mag;$('res').textContent=res;$('rel').classList.toggle('need',mag===0&&!reloading);const own=Object.keys(GUNS).filter(owns),o=own[(own.indexOf(gunId)+1)%own.length]||'pistol';$('wpnName').textContent=GUNS[o].name}
+  $('mag').textContent=mag;$('res').textContent='∞';$('rel').classList.toggle('need',mag===0&&!reloading);const own=Object.keys(GUNS).filter(owns),o=own[(own.indexOf(gunId)+1)%own.length]||'pistol';$('wpnName').textContent=GUNS[o].name}
 function angleTo(v){const d=new THREE.Vector3(v.x-head.pos.x,0,v.z-head.pos.z).normalize(),f=new THREE.Vector3(head.fwd.x,0,head.fwd.z).normalize();return Math.acos(clamp(d.dot(f),-1,1))}
 function pickSpot(min,max,behind,filter){
   let best=null,bs=-1e9;
@@ -1282,7 +1278,7 @@ function lepHit(e,hs){
   combo.n=combo.t>0?combo.n+1:1;combo.t=3;const mult=Math.min(combo.n,4);pts*=mult;showCombo();
   runBestCombo=Math.max(runBestCombo,combo.n);stats.bestCombo=Math.max(stats.bestCombo,combo.n);if(combo.n>=2)track('combo',combo.n);
   score+=pts;lepHits++;stats.gnomes++;if(!lepFast||age<lepFast)lepFast=age;if(hs){stats.headshots++;runHeads++;track('heads',1)}
-  const cash=4+(quick?4:0)+(hs?2:0);addCash(cash);runCash+=cash;addXp(5+(quick?5:0)+(hs?5:0));
+  addXp(5+(quick?5:0)+(hs?5:0));
   const hm=$('hitm');hm.textContent=hs?'HAT SHOT':quick?'QUICK!':'SMASH';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);
   pop(`+${pts}${mult>1?' ×'+mult:''}`,hs?'#ffcf4d':quick?'#9fe3ad':'#fff');sfxShatter(e.g.position);shatter(e);puff(hbPos(e,e.hit[0]),0xd9d3c7);
   e.state='dying';e.t=0;e.g.visible=false;e.spot.busy=false;
@@ -1335,7 +1331,7 @@ function damage(e,hs){
     combo.n=combo.t>0?combo.n+1:1;combo.t=5;const mult=Math.min(combo.n,5),base=hs?150:100,pts=base*mult;showCombo();
     runBestCombo=Math.max(runBestCombo,combo.n);stats.bestCombo=Math.max(stats.bestCombo,combo.n);if(combo.n>=2)track('combo',combo.n);
     score+=pts;stats.kills++;runKills++;if(hs){stats.headshots++;runHeads++;track('heads',1)}track('kills',1);
-    const cash=(hs?15:10)+(combo.n>=3?5:0);addCash(cash);runCash+=cash;addXp(hs?15:10);
+    addXp((hs?15:10)+(combo.n>=3?5:0));
     pop(`+${pts}${mult>1?' ×'+mult:''}`,hs?'#ffcf4d':'#fff');if(coachStep===1)setTimeout(()=>coach(2,7),900);say(pick(combo.n>=3?['On fire!','Unstoppable.','Keep it rolling!']:['Got him.','He’s down.','One less.']),1.5);drawHud();vib([30,20,60])}
   else{const dx=e.g.position.x-head.pos.x,dz=e.g.position.z-head.pos.z,l=Math.hypot(dx,dz)||1;e.g.position.x+=dx/l*.2;e.g.position.z+=dz/l*.2;e.pause=.5;if(e.kind==='burglar'){if(e.state==='notice')e.noticeT=0;playAnim(e,'hit',.08);e.hitT=.6}}
 }
@@ -1344,7 +1340,6 @@ function damage(e,hs){
 // keeps the one in the chamber (mag + 1). Timings follow sfxReload.
 function doReload(){
   const M=GUNS[gunId].mag;if(phase!=='hunt'||reloading||mag>=M+(mag>0?1:0))return;
-  if(res===0){say('Out of ammo!',1.5);return}
   const empty=mag===0;reloading=true;reloadEmpty=empty;reloadT=0;reloadDur=empty?1.35:1;reloadChamber=mag>0?1:0;$('rel').classList.remove('need');sfxReload(empty);say('Reloading…',1.2);
 }
 let reloadChamber=0;
@@ -1480,7 +1475,7 @@ function onState(d){
   const tg=d.tags|0;
   if(foe.tags<0)foe.tags=tg; // first word from them this match (or after a rejoin): nothing to award yet
   else if(tg>foe.tags){foe.tags=tg;foe.safeT=VSC.shield; // their hearts just ran out: our tag
-    if(phase==='hunt'){me.kills+=VSC.tag;me.tagged++;addCash(25);runCash+=25;addXp(25);pop('TAG +'+VSC.tag,'#ffcf4d');say(pick([`${foe.name} is down. They're back in ${VSC.shield} s.`,`Dropped ${foe.name}! Move before they find you.`]),2.5);vib([30,20,60]);sfxDie(foe.pos);drawHud();sendState()}}
+    if(phase==='hunt'){me.kills+=VSC.tag;me.tagged++;addXp(25);pop('TAG +'+VSC.tag,'#ffcf4d');say(pick([`${foe.name} is down. They're back in ${VSC.shield} s.`,`Dropped ${foe.name}! Move before they find you.`]),2.5);vib([30,20,60]);sfxDie(foe.pos);drawHud();sendState()}}
   updFoeTag();drawHud();
 }
 function onShot(d){
@@ -1544,7 +1539,7 @@ function finishSync(){
 function startCount(secs,fromSync,reset){
   phase='vscount';vsCount=secs;trigger=false;
   show(null);$('hud').classList.add('hide');gunEl.classList.add('hide');$('top').classList.remove('hide');$('resync').classList.add('hide');$('down').style.opacity=0;
-  if(reset){hp=VSC.hp;me.kills=foe.kills=0;me.down=0;me.inv=0;me.hits=0;me.tags=0;me.tagged=0;foe.tags=-1;vsLeft=VSC.secs;runCash=0;resetRun();refreshWpn();resetAmmo();reloading=false;foe.down=false;me.rematch=foe.rematch=false;$('rematch').textContent='Rematch';sendState()}
+  if(reset){hp=VSC.hp;me.kills=foe.kills=0;me.down=0;me.inv=0;me.hits=0;me.tags=0;me.tagged=0;foe.tags=-1;vsLeft=VSC.secs;resetRun();refreshWpn();resetAmmo();reloading=false;foe.down=false;me.rematch=foe.rematch=false;$('rematch').textContent='Rematch';sendState()}
   drawHud();say(fromSync?'Synced. Split up and hide!':'Rematch. Get ready!',4);sfxBlip();vib([20,40,20]);
 }
 function vsBegin(){
@@ -1718,7 +1713,7 @@ function foeHitTest(ray){
 }
 function vsFire(ray,G){
   const h=foeHitTest(ray);
-  if(h&&!foe.down&&!(foe.safeT>0)){net.hit({head:h.head,dmg:h.head?G.hdmg:G.dmg});me.hits++;const pts=h.head?VSC.head:VSC.hit;me.kills+=pts;pop('+'+pts,h.head?'#ffcf4d':'#fff');addCash(5);runCash+=5;addXp(5);track('vsHits',1);sfxHit();drawHud();sendState();const hm=$('hitm');hm.textContent=h.head?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);puff(ray.at(h.t,new THREE.Vector3()))}
+  if(h&&!foe.down&&!(foe.safeT>0)){net.hit({head:h.head,dmg:h.head?G.hdmg:G.dmg});me.hits++;const pts=h.head?VSC.head:VSC.hit;me.kills+=pts;pop('+'+pts,h.head?'#ffcf4d':'#fff');addXp(5);track('vsHits',1);sfxHit();drawHud();sendState();const hm=$('hitm');hm.textContent=h.head?'HEADSHOT':'HIT';hm.style.opacity=1;setTimeout(()=>hm.style.opacity=0,400);puff(ray.at(h.t,new THREE.Vector3()))}
   if(net&&peerId){toW(head.pos,_w);net.shot([r3(_w.x),r3(_w.y),r3(_w.z),G.sfx])}
 }
 function updVersus(dt){
@@ -1771,9 +1766,8 @@ for(const ev of ['pointerup','pointercancel','pointerleave'])$('fire').addEventL
 $('wpn').addEventListener('click',switchGun);
 $('shopBtn').addEventListener('click',openShop);$('overShop').addEventListener('click',openShop);$('shopClose').addEventListener('click',closeShop);
 $('shop').addEventListener('beforexrselect',e=>e.preventDefault());
-$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(b)unlock(b.dataset.buy,b.dataset.how)});
-$('shopReset').addEventListener('click',()=>{save.owned=['pistol'];save.cash=0;persist();gunId='pistol';updCash();renderShop();refreshWpn();toast('Shop reset.')});
-updCash();
+$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-eq]');if(b)equip(b.dataset.eq)});
+updHomeGun();
 /* settings */
 $('setBtn').addEventListener('click',openSet);$('setClose').addEventListener('click',()=>{$('set').hidden=true;updBest()});
 $('nameIn').addEventListener('input',e=>{const v=cleanName(e.target.value);if(v){save.name=v;me.name=v;persist()}});
@@ -1781,7 +1775,7 @@ $('nameIn').addEventListener('blur',e=>{e.target.value=save.name});
 $('volIn').addEventListener('input',e=>{opt.vol=+e.target.value;persist();applyOpt()});
 $('volIn').addEventListener('change',()=>{initAudio();applyOpt();sfxBlip()});
 for(const [id,key] of [['vibIn','vib'],['leftyIn','lefty'],['tapIn','tapFire'],['scareIn','scares']])$(id).addEventListener('change',e=>{opt[key]=e.target.checked;persist();applyOpt();if(key==='vib'&&opt.vib)vib(30)});
-$('setReset').addEventListener('click',()=>{if(!confirm('Erase all progress, unlocked guns, cash and settings?'))return;try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.href=location.pathname});
+$('setReset').addEventListener('click',()=>{if(!confirm('Erase all progress and settings?'))return;try{localStorage.removeItem(SAVE_KEY)}catch(e){}location.href=location.pathname});
 applyOpt();updBest();
 $('rel').addEventListener('click',doReload);
 $('hunt').addEventListener('click',beginHunt);
