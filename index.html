@@ -378,7 +378,7 @@ function applyOpt(){ov.classList.toggle('lefty',!!opt.lefty);if(master)master.ga
 function cleanName(v){return String(v||'').toUpperCase().replace(/[^A-Z0-9 ]/g,'').replace(/\s+/g,' ').trim().slice(0,10)}
 function openSet(){
   $('nameIn').value=save.name||'';$('volIn').value=opt.vol;$('vibIn').checked=!!opt.vib;$('leftyIn').checked=!!opt.lefty;$('tapIn').checked=!!opt.tapFire;$('scareIn').checked=!!opt.scares;
-  $('setStats').textContent=`${stats.hunts} hunt${stats.hunts===1?'':'s'}, best wave ${stats.bestWave}, ${stats.kills} burglars dropped, versus ${stats.wins}–${stats.losses}.`;
+  $('setStats').textContent=`${stats.hunts} hunt${stats.hunts===1?'':'s'}, best wave ${stats.bestWave}, ${stats.kills} burglars dropped, versus ${stats.wins}–${stats.losses}. Depth sensor: ${save.depth==='working'?'working':save.depth==='granted'?'granted, no frames yet':save.depth==='none'?'not available':'unknown'}.`;
   $('set').hidden=false;$('set').scrollTop=0;
 }
 function updBest(){
@@ -642,7 +642,7 @@ let GNOME=null;
 const LEP_COLS=[0xc8322b,0x2d6fc2,0xf2ece2,0x6b4a2e,0xf0c8a4];
 function makeLep(){
   if(!GNOME)return makeLepPrim();
-  const t=GNOME,m=t.scene.clone(),H=rand(.56,.66),k=H/t.h;
+  const t=GNOME,m=t.scene.clone(),H=rand(.46,.56),k=H/t.h;
   m.scale.setScalar(k);m.position.y=-t.minY*k;m.rotation.y=-Math.PI/2;
   const g=new THREE.Group();g.add(m);
   const sh=new THREE.Mesh(G.shadow,new THREE.MeshBasicMaterial({map:G.shadowTex,transparent:true,depthWrite:false}));sh.scale.setScalar(.55);sh.position.y=.005;g.add(sh);
@@ -683,7 +683,7 @@ function loadBurglars(onp){
   },x=>{if(x.total){prog[i]=x.loaded/x.total;onp(prog.reduce((a,b)=>a+b)/files.length)}},rej))));
 }
 function makeBurglar(){
-  const pool=MODE==='clown'&&CLOWNS.length?CLOWNS:T,t=pick(pool),m=SkeletonUtils.clone(t.scene),H=rand(1.74,1.9),k=H/t.h;
+  const pool=MODE==='clown'&&CLOWNS.length?CLOWNS:T,t=pick(pool),m=SkeletonUtils.clone(t.scene),H=MODE==='clown'?rand(1.5,1.65):rand(1.74,1.9),k=H/t.h; // clowns shorter: full height filled the S25 screen at 2 m
   m.scale.setScalar(k);m.position.y=-t.minY*k;m.rotation.y=-Math.PI/2;
   const g=new THREE.Group();g.add(m);
   const sh=new THREE.Mesh(G.shadow,new THREE.MeshBasicMaterial({map:G.shadowTex,transparent:true,depthWrite:false}));sh.scale.setScalar(.9);sh.position.y=.005;g.add(sh);
@@ -787,6 +787,7 @@ async function startAR(){
   catch(e){try{s=await navigator.xr.requestSession('immersive-ar',base)}catch(e2){ov.hidden=true;$('status').textContent='Could not start AR: '+e2.message;return}}
   hasDepth=!!(s.enabledFeatures&&s.enabledFeatures.includes('depth-sensing'))&&s.depthUsage!=='gpu-optimized';
   hasCam=!!(s.enabledFeatures&&s.enabledFeatures.includes('camera-access'));
+  save.depth=hasDepth?'granted':'none';persist(); // shown in Settings, so a phone report tells us whether the occluder could work
   // three.js would try the GPU depth path, which Chrome on Android does not have; hide the feature from it
   if(s.enabledFeatures)try{Object.defineProperty(s,'enabledFeatures',{value:s.enabledFeatures.filter(f=>f!=='depth-sensing'),configurable:true})}catch(e){}
   xrs=s;initThree();showGame();
@@ -994,6 +995,7 @@ function initOcc(){
 let depthN=0;
 function updDepth(frame,view){
   let di;try{di=frame.getDepthInformation(view)}catch(e){return}if(!di)return;frameDI=di;
+  if(save.depth!=='working'){save.depth='working';persist()}
   if(!occ)initOcc();
   _pi.fromArray(view.projectionMatrix).invert();_m.fromArray(view.transform.matrix);
   const pos=occ.geometry.attributes.position,D=new Float32Array(OW*OH),learn=(depthN++%3===0);let aim=0;
