@@ -751,10 +751,16 @@ function updBurglar(e,dt,d){
   }else if(e.state==='stalk'){
     // walk around walls and furniture: follow the path, cutting corners only where he can see through
     let tgt=head.pos;
-    if(!los(g.position,head.pos)){
+    if(!walkLine(g.position,head.pos)){
       e.repath=(e.repath||0)-dt;if(e.repath<=0||!e.path){e.repath=.5;e.path=findPath(g.position,head.pos,14)}
-      if(e.path&&e.path.length){while(e.path.length>1&&los(g.position,e.path[1]))e.path.shift();if(flat(g.position,e.path[0])<.2&&e.path.length>1)e.path.shift();tgt=e.path[0]}
-    }else e.path=null;
+      if(e.path&&e.path.length){e.lost=0;while(e.path.length>1&&walkLine(g.position,e.path[1]))e.path.shift();if(flat(g.position,e.path[0])<.2&&e.path.length>1)e.path.shift();tgt=e.path[0]}
+      else{
+        // no way to you over seen floor (a wall he has no door through): he waits, then slips off to another corner. Never a beeline through a wall.
+        turnTo(e,dt,6,head.pos);if(e.cur!==e.A.look)playAnim(e,'look',.25);
+        if((e.lost=(e.lost||0)+dt)>1.5){e.lost=0;const s=pickBurglarSpot(3,6.5);if(s){e.spot.busy=false;e.spot=s;s.busy=true;g.position.set(s.pos.x,floorY,s.pos.z);g.visible=false;e.state='lurk';e.lurk=0;e.t=0;e.path=null;e.run=false;sfxCreak(g.position);if(Math.random()<.5)say('He slipped away.',1.5)}}
+        return;
+      }
+    }else{e.path=null;e.lost=0}
     turnTo(e,dt,6,tgt);
     if(e.hitT>0){e.hitT-=dt;if(e.hitT<=0)playAnim(e,e.run?'run':'walk',.2)}
     else{
@@ -853,7 +859,7 @@ function startSim(){
   addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='Space')trigger=false});
   const _d={bodyHidden,freeC,nearWall,findPath,pathLen,findCorners,mappedArea,tallCount,losTall,get ROOM(){return ROOM},get levels(){return levels},get floorY(){return floorY},set floorY(v){floorY=v},get eyeH(){return eyeH},set eyeH(v){eyeH=v},checkLevel,wallCount,findPath,los,spots,pickBurglarSpot,openShop,get save(){return save},switchGun,get gun(){return gunId},setTrigger(v){trigger=v;autoT=0},enemies,T,makeBurglar,scene,head,camera,look,fire,get phase(){return phase},get mag(){return mag},get score(){return score},get hp(){return hp},
     simFrame,simW2L,align,foe,me,doSync,toW,fromW,VSC,get synced(){return synced},get peer(){return peerId},get isHost(){return isHost},get count(){return vsCount},startCount,rotY,yawOf,
-    GUNS,ART,doReload,parts,gameOver,stats,opt,damage,track,addXp,missions,banner,combo,coach,LEP,makeLep,spawnLep,lepHit,lepEnd,get MODE(){return MODE},set MODE(v){MODE=v},CLOWNS,ZOMBIES,sfxHonk,sfxGroan,RANGE,rng,rangeOpen,placeRange,rangeWallDist,get lepLeft(){return lepLeft},set lepLeft(v){lepLeft=v},get lepHits(){return lepHits},get lepEsc(){return lepEsc},V,loadVision,get visionState(){return visionState},visionStep,poseShape,matchFoe,correctFoe,foeStandIn,toScreen,get vision(){return vision},get coachStep(){return coachStep},get room(){return room},get lostT(){return lostT},get vsStarted(){return vsStarted},get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
+    GUNS,ART,doReload,parts,gameOver,stats,opt,damage,track,addXp,missions,banner,combo,coach,LEP,makeLep,spawnLep,lepHit,lepEnd,get MODE(){return MODE},set MODE(v){MODE=v},CLOWNS,ZOMBIES,sfxHonk,sfxGroan,walkLine,reach,behindYou,pickBurglarSpot,RANGE,rng,rangeOpen,placeRange,rangeWallDist,get lepLeft(){return lepLeft},set lepLeft(v){lepLeft=v},get lepHits(){return lepHits},get lepEsc(){return lepEsc},V,loadVision,get visionState(){return visionState},visionStep,poseShape,matchFoe,correctFoe,foeStandIn,toScreen,get vision(){return vision},get coachStep(){return coachStep},get room(){return room},get lostT(){return lostT},get vsStarted(){return vsStarted},get slideK(){return slideK},get reloading(){return reloading},get reloadT(){return reloadT},get res(){return res},setGun(id){ammo[gunId]={mag,res};gunId=id;mag=ammo[id].mag;res=ammo[id].res;setGunArt();drawHud()}};
   // a function, not a plain object: MediaPipe's wasm glue calls a global dbg(...) for its debug prints, and a bare object there throws
   window.dbg=Object.defineProperties(function dbg(){},Object.getOwnPropertyDescriptors(_d));
   setInterval(()=>{if(performance.now()-lastLoop>150)loop(performance.now(),null)},50); // keep a background tab ticking, for two-tab versus tests
@@ -932,13 +938,15 @@ function findCorners(min=3,max=6.5,limit=12){
 }
 // fallback when the map is thin: open floor behind your back
 function behindYou(min=3.2,max=6){
-  let best=null,bs=-1e9;
+  const cand=[];
   for(const c of ROOM.values()){
     if(!freeC(c)||nearWall(c.i,c.j,1))continue;_v.set((c.i+.5)*CELL,floorY,(c.j+.5)*CELL);
     const d=flat(_v,head.pos);if(d<min||d>max||angleTo(_v)<1.9)continue;
-    const sc=-Math.abs(d-3.2)+Math.random();if(sc>bs){bs=sc;best={pos:_v.clone(),busy:false,corner:true}}
+    cand.push({pos:_v.clone(),busy:false,corner:true,sc:-Math.abs(d-3.2)+Math.random()});
   }
-  return best;
+  cand.sort((a,b)=>b.sc-a.sc);
+  for(let i=0;i<Math.min(cand.length,12);i++)if(reach(cand[i].pos))return cand[i]; // behind your back, but with a way to you: not the room next door
+  return null;
 }
 function nearWall(i,j,r=1){for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(wallAt(i+a,j+b))return true;return false}
 function roomReady(){return ys.length>=20||SIM}
@@ -977,7 +985,15 @@ function los(a,b){
   for(let s=1;s<n;s++){const i=Math.round(i0+(i1-i0)*s/n),j=Math.round(j0+(j1-j0)*s/n);if(wallAt(i,j))return false}
   return true;
 }
-// A* over the grid; returns world points from a to b around walls and furniture, or null
+// a route he can take without a map: every cell on the straight line is floor you have seen
+function walkLine(a,b){
+  const i0=ci(a.x),j0=ci(a.z),i1=ci(b.x),j1=ci(b.z),n=Math.max(Math.abs(i1-i0),Math.abs(j1-j0));
+  for(let s=1;s<n;s++){const i=Math.round(i0+(i1-i0)*s/n),j=Math.round(j0+(j1-j0)*s/n);if(!freeC(ROOM.get(ckey(i,j))))return false}
+  return true;
+}
+// can he walk from p to you over seen floor, in less than 10 m?
+function reach(p){const q=findPath(p,head.pos,12);return !!q&&pathLen(q,p)<10}
+// A* over the grid, over floor you have seen; returns world points from a to b around walls and furniture, or null
 function findPath(a,b,maxLen=14){
   const si=ci(a.x),sj=ci(a.z),ti=ci(b.x),tj=ci(b.z);if(si===ti&&sj===tj)return[b.clone()];
   const open=[[0,si,sj]],g=new Map([[ckey(si,sj),0]]),from=new Map();let it=0;
@@ -995,7 +1011,8 @@ function findPath(a,b,maxLen=14){
       if(!a2&&!b2)continue;const ni=i+a2,nj=j+b2;
       if(wallAt(ni,nj)||(a2&&b2&&(wallAt(i+a2,j)||wallAt(i,j+b2))))continue;
       const c=ROOM.get(ckey(ni,nj));
-      const cost=(a2&&b2?1.414:1)*(c&&c.f>=1?1:2.5)+(nearWall(ni,nj)?2:0);
+      if(!freeC(c)&&!(ni===ti&&nj===tj))continue;        // known floor only: an unscanned cell may be a wall, so he never crosses it
+      const cost=(a2&&b2?1.414:1)+(nearWall(ni,nj)?2:0);
       const ng=gk+cost,nk=ckey(ni,nj);
       if(ng<(g.get(nk)??1e9)){g.set(nk,ng);from.set(nk,[i,j]);open.push([ng+H(ni,nj),ni,nj])}
     }
@@ -1126,7 +1143,7 @@ function drawHud(){
 function angleTo(v){const d=new THREE.Vector3(v.x-head.pos.x,0,v.z-head.pos.z).normalize(),f=new THREE.Vector3(head.fwd.x,0,head.fwd.z).normalize();return Math.acos(clamp(d.dot(f),-1,1))}
 function pickSpot(min,max,behind,filter){
   let best=null,bs=-1e9;
-  for(const s of spots){if(s.busy||(filter&&!filter(s)))continue;const d=flat(s.pos,head.pos);if(d<min||d>max)continue;
+  for(const s of spots){if(s.busy)continue;const d=flat(s.pos,head.pos);if(d<min||d>max)continue;if(filter&&!filter(s))continue;
     const sc=Math.min(d,6)+(behind&&angleTo(s.pos)>1.3?3:0)+Math.random()*2;if(sc>bs){bs=sc;best=s}}
   return best;
 }
@@ -1142,7 +1159,7 @@ function pickBurglarSpot(min=3,max=6.5){
     const sc=(los(head.pos,s.pos)?0:3)+(angleTo(s.pos)>1.3?2:0)-Math.abs(d-3.5)*.5+Math.random()*1.5;
     if(sc>bs){bs=sc;best=s}
   }
-  return best||pickSpot(min,8,true,s=>isFloor(s)&&spotOK(s))||pickSpot(min,8,true,isFloor);
+  return best||pickSpot(min,8,true,s=>isFloor(s)&&spotOK(s)&&reach(s.pos))||pickSpot(min,8,true,s=>isFloor(s)&&reach(s.pos));
 }
 function spawnEnemy(){
   let kind=T.length?'burglar':Math.random()<.25+wave*.06?'crawler':'shade';
